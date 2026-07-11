@@ -371,7 +371,7 @@ export async function setSource({ source, _deps }) {
   } else {
     out.previous_source_chars = prev.length;
     try {
-      const dir = join(tmpdir(), 'tradingview-mcp-backups');
+      const dir = join(tmpdir(), 'tradingview-mcp-cn-backups');
       mkdirSync(dir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       const file = join(dir, `pine-source-${stamp}-${process.pid}.pine`);

@@ -1,7 +1,12 @@
 {
-  "name": "tradingview-mcp",
-  "version": "1.0.0",
-  "description": "MCP bridge for TradingView Desktop via Chrome DevTools Protocol",
+  "name": "tradingview-mcp-cn",
+  "version": "1.0.0-cn.1",
+  "description": "TradingView 桌面版的 MCP 桥接（中文优化版）。Fork of tradesdontlie/tradingview-mcp：中文界面适配、更安全的 Pine 编辑器自动化、指标警报与历史翻页等增强。",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zeropl/tradingview-mcp-cn"
+  },
+  "homepage": "https://github.com/zeropl/tradingview-mcp-cn#readme",
   "type": "module",
   "main": "src/server.js",
   "bin": {

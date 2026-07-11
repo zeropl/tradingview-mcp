@@ -1,6 +1,6 @@
 /**
- * Public API for tradingview-mcp core.
- * Usage: import { chart, data, pine } from 'tradingview-mcp/core'
+ * Public API for tradingview-mcp-cn core.
+ * Usage: import { chart, data, pine } from 'tradingview-mcp-cn/core'
  */
 export * as chart from './chart.js';
 export * as data from './data.js';

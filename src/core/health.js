@@ -23,7 +23,7 @@ async function checkForUpdate() {
       const remoteSha = await new Promise((resolve) => {
         const req = http.get({
           host: 'api.github.com', path: `/repos/${repo}/commits/HEAD`,
-          headers: { 'User-Agent': 'tradingview-mcp', Accept: 'application/vnd.github.sha' },
+          headers: { 'User-Agent': 'tradingview-mcp-cn', Accept: 'application/vnd.github.sha' },
         }, (res) => { let d = ''; res.on('data', (c) => d += c); res.on('end', () => resolve(res.statusCode === 200 ? d.trim() : null)); });
         req.on('error', () => resolve(null));
         req.setTimeout(3000, () => { req.destroy(); resolve(null); });
@@ -267,7 +267,7 @@ async function _waitForCdp({ cdpPort, attempts, delay, probeCdp }) {
 function _copyMsixPackageLocal(tvPath, { cpSync, rmSync, readdirSync, existsSync }) {
   const srcDir = dirname(tvPath);
   const pkgName = basename(srcDir);
-  const cacheRoot = join(process.env.LOCALAPPDATA || '', 'tradingview-mcp');
+  const cacheRoot = join(process.env.LOCALAPPDATA || '', 'tradingview-mcp-cn');
   const dstDir = join(cacheRoot, pkgName);
   const dstExe = join(dstDir, 'TradingView.exe');
   if (!existsSync(dstExe)) {
