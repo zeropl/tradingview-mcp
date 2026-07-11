@@ -12,6 +12,17 @@ export function registerAlertTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('alert_create_study', 'Create an alert on a Pine indicator\'s alertcondition() (indicator alert). Omit condition to list the studies on the chart that expose alert conditions.', {
+    study: z.string().optional().describe('Substring of the indicator name/title (e.g. "熔断哨兵"). Omit with no condition to list all.'),
+    condition: z.string().optional().describe('Substring of the alertcondition title (e.g. "熔断触发"). Omit to list available conditions.'),
+    frequency: z.enum(['on_first_fire', 'once_per_bar', 'on_bar_close', 'once_per_minute']).optional().describe('Trigger frequency (default on_bar_close)'),
+    message: z.string().optional().describe('Alert message (defaults to "<study>: <condition>")'),
+    expiration_days: z.coerce.number().optional().describe('Days until the alert expires. Omit for open-ended (paid plans); free plans may require a value.'),
+  }, async ({ study, condition, frequency, message, expiration_days }) => {
+    try { return jsonResult(await core.createStudyAlert({ study_filter: study, condition_filter: condition, frequency, message, expiration_days })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('alert_list', 'List active alerts', {}, async () => {
     try { return jsonResult(await core.list()); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
