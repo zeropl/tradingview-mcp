@@ -3,6 +3,9 @@
  * All functions accept plain options objects and return plain JS objects.
  * They throw on error (callers catch and format).
  */
+import { writeFileSync, mkdirSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
 import { evaluate, evaluateAsync, getClient } from '../connection.js';
 
 // CDP modifier bitmask: Alt=1, Ctrl=2, Meta=4, Shift=8.
@@ -332,22 +335,55 @@ export async function getSource() {
   return { success: true, source, line_count: source.split('\n').length, char_count: source.length };
 }
 
-export async function setSource({ source }) {
-  const editorReady = await ensurePineEditorOpen();
+// Backups larger than this are written to a temp file instead of being
+// returned inline (keeps MCP responses small for big scripts).
+const BACKUP_INLINE_LIMIT = 8000;
+
+export async function setSource({ source, _deps }) {
+  const { evaluate } = _resolve(_deps);
+  const editorReady = await ensurePineEditorOpen(_deps);
   if (!editorReady) throw new Error('Could not open Pine Editor.');
 
+  // Read the old buffer and replace it in one page-side step, so the backup
+  // can never miss an edit that lands between a separate read and write.
   const escaped = JSON.stringify(source);
-  const set = await evaluate(`
+  const result = await evaluate(`
     (function() {
       var m = ${FIND_MONACO};
-      if (!m) return false;
+      if (!m) return null;
+      var prev = m.editor.getValue();
       m.editor.setValue(${escaped});
-      return true;
+      return { prev: prev };
     })()
   `);
 
-  if (!set) throw new Error('Monaco found but setValue() failed.');
-  return { success: true, lines_set: source.split('\n').length };
+  if (!result) throw new Error('Monaco found but setValue() failed.');
+
+  const prev = typeof result.prev === 'string' ? result.prev : '';
+  const out = { success: true, lines_set: source.split('\n').length };
+
+  // Always hand the overwritten source back to the caller — setSource is the
+  // only way source is lost when the editor held something unsaved.
+  if (prev === source) {
+    out.previous_source_unchanged = true;
+  } else if (prev.length <= BACKUP_INLINE_LIMIT) {
+    out.previous_source = prev;
+  } else {
+    out.previous_source_chars = prev.length;
+    try {
+      const dir = join(tmpdir(), 'tradingview-mcp-backups');
+      mkdirSync(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const file = join(dir, `pine-source-${stamp}-${process.pid}.pine`);
+      writeFileSync(file, prev, 'utf8');
+      out.previous_source_path = file;
+    } catch (err) {
+      // Never lose the backup: fall back to inline if the temp write fails.
+      out.previous_source = prev;
+      out.backup_write_error = err.message;
+    }
+  }
+  return out;
 }
 
 export async function compile() {
