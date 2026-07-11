@@ -1,59 +1,61 @@
+> 🌏 [English](CONTRIBUTING.en.md) ｜ **中文**
+
 # Contributing
 
-Thanks for your interest in contributing to tradingview-mcp.
+感谢你对 tradingview-mcp-cn 项目感兴趣并愿意贡献代码。
 
-## Scope
+## 范围
 
-This tool is a **local bridge** between Claude Code and the TradingView Desktop app running on your machine. All contributions must stay within this scope.
+本工具是 Claude Code 与运行在你本机上的 TradingView Desktop 应用之间的**本地桥接**。所有贡献都必须保持在这个范围内。
 
-### What's in scope
+### 属于范围内
 
-- Improving reliability of existing tools (better selectors, error handling, timeouts)
-- Adding CLI commands that mirror existing MCP tool capabilities
-- Bug fixes and test coverage
-- Documentation improvements
-- Pine Script development workflow enhancements
-- UI automation for the locally running Desktop app
+- 提升现有工具的可靠性(更好的选择器、错误处理、超时机制)
+- 添加与现有 MCP 工具能力对应的 CLI 命令
+- 缺陷修复与测试覆盖
+- 文档改进
+- Pine Script 开发工作流增强
+- 针对本地运行的 Desktop 应用的 UI 自动化
 
-### What's out of scope
+### 不属于范围
 
-Contributions **must not** add features that:
+贡献**不得**添加以下类型的功能:
 
-- **Connect directly to TradingView's servers** — all data access must go through the locally running Desktop app via CDP
-- **Bypass authentication or subscription restrictions** — this tool requires a valid TradingView account and subscription
-- **Scrape, cache, or redistribute market data** — no data storage, no databases, no export-to-CSV of price data
-- **Enable automated trading or order execution** — this is a chart reading/development tool, not a trading bot framework
-- **Reverse-engineer or redistribute TradingView's proprietary code** — no bundled TradingView source, no charting library code
-- **Access other users' data** — private scripts, watchlists, or account information of others
+- **直接连接 TradingView 的服务器** —— 所有数据访问都必须通过本地运行的 Desktop 应用经由 CDP 完成
+- **绕过身份验证或订阅限制** —— 本工具要求使用有效的 TradingView 账号和订阅
+- **抓取、缓存或再分发行情数据** —— 不做数据存储,不建数据库,不将价格数据导出为 CSV
+- **实现自动化交易或订单执行** —— 这是一个图表阅读/开发工具,不是交易机器人框架
+- **逆向工程或再分发 TradingView 的专有代码** —— 不捆绑 TradingView 源代码,不包含图表库代码
+- **访问其他用户的数据** —— 他人的私有脚本、自选列表或账户信息
 
-Also out of scope — please keep these in your own fork or repo:
+以下内容同样不属于本仓库范围,请保留在你自己的 fork 或仓库中:
 
-- **Personal trading configurations** — `rules.json` is gitignored for this reason; watchlist/scanner configs, layouts, and personal `.mcp.json` files belong on your machine, not in the repo
-- **Pine Script strategies/indicators** — unless a minimal fixture needed by a test
-- **Trading bots, signal dashboards, or strategy layers built on top of the bridge** — the bridge stays unopinionated about how you trade; open a Discussion if you want yours linked from the README
+- **个人交易配置** —— `rules.json` 因此被加入 gitignore;自选列表/扫描器配置、布局以及个人的 `.mcp.json` 文件应留在你本机,而不是提交到仓库
+- **Pine Script 策略/指标** —— 除非是测试所需的最小化 fixture
+- **构建在本桥接之上的交易机器人、信号仪表盘或策略层** —— 本桥接对你如何交易保持中立,如果希望你的项目从 README 中被链接,请开一个 Discussion
 
-If you're unsure whether a feature fits, open an issue to discuss before submitting a PR.
+如果你不确定某个功能是否属于范围内,请先开一个 issue 讨论,再提交 PR。
 
-## Development
+## 开发
 
 ```bash
 npm install
-npm run lint      # eslint — the no-undef guard catches unfinished refactors
-npm run test:unit # offline unit tests (no TradingView needed)
-npm run test:e2e  # requires TradingView running with CDP on port 9222
-tv status         # verify CDP connection (TradingView must be running)
+npm run lint      # eslint —— no-undef 检查能捕获未完成的重构
+npm run test:unit # 离线单元测试(无需 TradingView)
+npm run test:e2e  # 需要 TradingView 在 9222 端口开启 CDP 并运行中
+tv status         # 验证 CDP 连接(TradingView 必须正在运行)
 ```
 
-Core functions take an optional `_deps` parameter resolved via `_resolve(_deps)` so they're unit-testable — see `src/core/replay.js` or `src/core/health.js` for the pattern.
+核心函数接受一个可选的 `_deps` 参数,通过 `_resolve(_deps)` 解析,以便进行单元测试 —— 具体模式参见 `src/core/replay.js` 或 `src/core/health.js`。
 
 ## Pull Requests
 
-- Keep changes focused — one feature or fix per PR; bundled PRs (fix + config + docs) usually get closed in favor of the smallest equivalent
-- **Search open PRs before writing code** — popular bugs here have attracted 20+ duplicate fixes; if an open PR already covers it, comment there instead
-- Add tests for new functionality where possible
-- Ensure `npm run lint` and `npm run test:unit` pass
-- Test against a live TradingView Desktop instance before submitting, and describe in the PR body exactly what you ran and observed — PRs with real verification notes merge much faster
+- 保持改动聚焦 —— 每个 PR 只做一个功能或修复;打包提交(修复 + 配置 + 文档)的 PR 通常会被关闭,转而采用最小化的等价拆分版本
+- **写代码前先搜索已开启的 PR** —— 这里的一些常见 bug 已经吸引了 20 多个重复修复;如果已有 PR 覆盖了该问题,请在那条 PR 下评论,而不是另开一个
+- 尽可能为新功能添加测试
+- 确保 `npm run lint` 与 `npm run test:unit` 通过
+- 提交前请在真实运行的 TradingView Desktop 实例上测试,并在 PR 正文中准确描述你运行了什么、观察到了什么 —— 带有真实验证记录的 PR 会更快被合并
 
-## Bug Reports
+## Bug 报告
 
-Include: OS, TradingView Desktop version and install type (installer vs Microsoft Store/MSIX), the exact tool call with its full JSON result, and `tv_health_check` output. One-line issues without repro details will be closed.
+请包含:操作系统、TradingView Desktop 版本及安装方式(安装包 vs Microsoft Store/MSIX)、精确的工具调用及其完整 JSON 结果,以及 `tv_health_check` 的输出。没有复现细节的一行式问题将被关闭。

@@ -1,3 +1,5 @@
+> 🌏 **English** ｜ [中文](RESEARCH.md)
+
 # Research Notes
 
 ## Motivation

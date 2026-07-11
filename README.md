@@ -1,84 +1,86 @@
+> 🌏 [English](README.en.md) ｜ **中文**
+
 # TradingView MCP Bridge
 
-Personal AI assistant for your TradingView Desktop charts. Connects Claude Code to your locally running TradingView app via Chrome DevTools Protocol for AI-assisted chart analysis, Pine Script development, and workflow automation.
+面向 TradingView Desktop 图表的私人 AI 助手。通过 Chrome DevTools Protocol 将 Claude Code 连接到本地运行的 TradingView 应用，实现 AI 辅助的图表分析、Pine Script 开发和工作流自动化。
 
 > [!WARNING]
-> **This tool is not affiliated with, endorsed by, or associated with TradingView Inc.** It interacts with your locally running TradingView Desktop application via Chrome DevTools Protocol. Review the [Disclaimer](#disclaimer) before use.
+> **本工具与 TradingView Inc. 没有任何关联、背书或合作关系。** 它通过 Chrome DevTools Protocol 与你本地运行的 TradingView Desktop 应用交互。使用前请阅读[免责声明](#免责声明)。
 
 > [!IMPORTANT]
-> **Requires a valid TradingView subscription.** This tool does not bypass or circumvent any TradingView paywall or access control. It reads from and controls the TradingView Desktop app already running on your machine.
+> **需要有效的 TradingView 订阅。** 本工具不会绕过或规避任何 TradingView 付费墙或访问控制。它读取并控制的是已经在你机器上运行的 TradingView Desktop 应用。
 
 > [!NOTE]
-> **All data processing occurs locally on your machine.** No TradingView data is transmitted, stored, or redistributed externally by this tool.
+> **所有数据处理都在你本机进行。** 本工具不会向外部传输、存储或再分发任何 TradingView 数据。
 
 > [!CAUTION]
-> This tool accesses undocumented internal TradingView APIs via the Electron debug interface. These can change or break without notice in any TradingView update. Pin your TradingView Desktop version if stability matters to you.
+> 本工具通过 Electron 调试接口访问未公开文档的 TradingView 内部 API。这些接口可能在任何 TradingView 更新中发生变化或失效，且不会事先通知。如果稳定性对你很重要，请锁定 TradingView Desktop 的版本。
 
-## How It Works (and why it's safe to run)
+## 工作原理（以及为什么运行它是安全的）
 
-This tool does not connect to TradingView's servers, modify any TradingView files, or intercept any network traffic. It communicates exclusively with your locally running TradingView Desktop instance via Chrome DevTools Protocol (CDP) — a standard debugging interface built into all Chromium/Electron applications by Google, including VS Code, Slack, and Discord.
+本工具不会连接 TradingView 的服务器、修改任何 TradingView 文件，也不会拦截任何网络流量。它只通过 Chrome DevTools Protocol (CDP) 与你本地运行的 TradingView Desktop 实例通信——这是 Google 为所有基于 Chromium/Electron 的应用内置的标准调试接口，VS Code、Slack、Discord 等应用同样具备。
 
-The debug port is disabled by default and must be explicitly enabled by you using a standard Chromium flag (`--remote-debugging-port=9222`). Nothing happens without that deliberate step.
+调试端口默认是关闭的，必须由你通过标准 Chromium 参数（`--remote-debugging-port=9222`）显式启用。不做这一步操作，任何事情都不会发生。
 
-## What This Tool Does Not Do
+## 本工具不会做的事
 
-- Connect to TradingView's servers or APIs
-- Store, transmit, or redistribute any market data
-- Work without a valid TradingView subscription and installed Desktop app
-- Bypass any TradingView paywall or access restriction
-- Execute real trades (chart interaction only)
-- Work if TradingView changes their internal Electron structure
+- 连接 TradingView 的服务器或 API
+- 存储、传输或再分发任何市场数据
+- 在没有有效 TradingView 订阅和已安装 Desktop 应用的情况下工作
+- 绕过任何 TradingView 付费墙或访问限制
+- 执行真实交易（仅图表交互）
+- 在 TradingView 改变其内部 Electron 结构后继续正常工作
 
-## Research Context
+## 研究背景
 
-This project explores an open research question: **how can LLM-based agents interact with professional trading interfaces to support human decision-making?**
+本项目探索一个开放的研究问题：**基于 LLM 的智能体如何与专业交易界面交互，从而辅助人类决策？**
 
-Specifically it investigates:
+具体而言，它探讨：
 
-- How structured tool APIs (MCP) can bridge LLMs and stateful desktop financial applications
-- What latency, context, and reliability constraints emerge when an agent operates on live chart data
-- How agents handle ambiguous financial UI state (e.g. interpreting Pine Script output, reading indicator tables)
-- Whether natural language is an effective interface for chart navigation and Pine Script development
-- The failure modes of LLM agents operating in real-time data environments
+- 结构化工具 API（MCP）如何在 LLM 与有状态的桌面金融应用之间建立桥梁
+- 当智能体操作实时图表数据时，会出现哪些延迟、上下文和可靠性方面的约束
+- 智能体如何处理模糊的金融 UI 状态（例如解读 Pine Script 输出、读取指标表格）
+- 自然语言是否是图表导航和 Pine Script 开发的有效交互方式
+- LLM 智能体在实时数据环境中运行时的失效模式
 
-This is not a trading bot. It is an interface layer that makes a trading application legible to an LLM agent, allowing researchers and developers to study human-AI collaboration in financial workflows.
+这不是一个交易机器人。它是一个接口层，让交易应用对 LLM 智能体变得可理解，使研究者和开发者能够研究人机协作在金融工作流中的应用。
 
-See [RESEARCH.md](RESEARCH.md) for open questions, findings, and related work.
+关于开放问题、发现和相关工作，参见 [RESEARCH.md](RESEARCH.md)。
 
-## Prerequisites
+## 前置条件
 
-- **TradingView Desktop app** (paid subscription required for real-time data)
+- **TradingView Desktop 应用**（实时数据需要付费订阅）
 - **Node.js 18+**
-- **Claude Code** with MCP support (for MCP tools) or any terminal (for CLI)
-- **macOS, Windows, or Linux**
+- **Claude Code**（支持 MCP 工具）或任意终端（用于 CLI）
+- **macOS、Windows 或 Linux**
 
-## What It Does
+## 功能一览
 
-Gives your AI assistant eyes and hands on your own chart:
+让你的 AI 助手能够"看到"并"操作"你自己的图表：
 
-- **Pine Script development** — write, inject, compile, debug, and iterate on scripts with AI assistance
-- **Chart navigation** — change symbols, timeframes, zoom to dates, add/remove indicators
-- **Visual analysis** — read your chart's indicator values, price levels, and annotations
-- **Draw on charts** — trend lines, horizontal lines, rectangles, text annotations
-- **Manage alerts** — create, list, and delete price alerts
-- **Replay practice** — step through historical bars, practice entries/exits
-- **Screenshots** — capture chart state for AI visual analysis
-- **Multi-pane layouts** — set up 2x2, 3x1, etc. grids with different symbols per pane
-- **Monitor your chart** — stream JSONL from your locally running chart for local monitoring scripts
-- **CLI access** — every MCP tool is also a `tv` CLI command, pipe-friendly with JSON output
-- **Launch TradingView** — auto-detect and launch with debug mode from any platform
+- **Pine Script 开发** — 在 AI 辅助下编写、注入、编译、调试并迭代脚本
+- **图表导航** — 切换商品代码、周期，缩放到指定日期，添加/移除指标
+- **可视化分析** — 读取图表的指标值、价格水平和标注
+- **图表绘图** — 趋势线、水平线、矩形、文本标注
+- **管理警报** — 创建、列出、删除价格警报
+- **回放练习** — 逐根 K 线步进历史数据，练习进出场
+- **截图** — 捕获图表状态供 AI 进行视觉分析
+- **多窗格布局** — 设置 2x2、3x1 等网格，每个窗格显示不同商品代码
+- **监控图表** — 从本地运行的图表流式输出 JSONL，供本地监控脚本使用
+- **CLI 访问** — 每个 MCP 工具同时也是一个 `tv` CLI 命令，输出 JSON，便于管道操作
+- **启动 TradingView** — 在任意平台自动检测并以调试模式启动
 
-## Install with Claude Code
+## 用 Claude Code 安装
 
-Paste this into Claude Code and it will handle the rest:
+把下面这段话粘贴给 Claude Code，它会处理剩下的一切：
 
 > Install the TradingView MCP server. Clone https://github.com/tradesdontlie/tradingview-mcp.git, run npm install, add it to my MCP config at ~/.claude/.mcp.json, and launch TradingView with the debug port. Then verify the connection with tv_health_check.
 
-Or follow the manual steps below.
+或者按照下面的手动步骤操作。
 
-## Quick Start
+## 快速开始
 
-### 1. Install
+### 1. 安装
 
 ```bash
 git clone https://github.com/tradesdontlie/tradingview-mcp.git
@@ -86,36 +88,36 @@ cd tradingview-mcp
 npm install
 ```
 
-### 2. Launch TradingView with CDP
+### 2. 以 CDP 模式启动 TradingView
 
-TradingView Desktop must be running with Chrome DevTools Protocol enabled on port 9222.
+TradingView Desktop 必须在端口 9222 上启用 Chrome DevTools Protocol 的情况下运行。
 
-**Mac:**
+**Mac：**
 ```bash
 ./scripts/launch_tv_debug_mac.sh
 ```
 
-**Windows:**
+**Windows：**
 ```bash
 scripts\launch_tv_debug.bat
 ```
 
-**Linux:**
+**Linux：**
 ```bash
 ./scripts/launch_tv_debug_linux.sh
 ```
 
-**Or launch manually on any platform:**
+**或在任意平台手动启动：**
 ```bash
 /path/to/TradingView --remote-debugging-port=9222
 ```
 
-**Or use the MCP tool** (auto-detects your install):
+**或使用 MCP 工具**（自动检测你的安装位置）：
 > "Use tv_launch to start TradingView in debug mode"
 
-### 3. Add to Claude Code
+### 3. 添加到 Claude Code
 
-Add to your Claude Code MCP config (`~/.claude/.mcp.json` or project `.mcp.json`):
+添加到你的 Claude Code MCP 配置中（`~/.claude/.mcp.json` 或项目下的 `.mcp.json`）：
 
 ```json
 {
@@ -128,39 +130,39 @@ Add to your Claude Code MCP config (`~/.claude/.mcp.json` or project `.mcp.json`
 }
 ```
 
-Replace `/path/to/tradingview-mcp` with your actual path.
+将 `/path/to/tradingview-mcp` 替换为你的实际路径。
 
-### 4. Verify
+### 4. 验证
 
-Ask Claude: *"Use tv_health_check to verify TradingView is connected"*
+问 Claude：*"Use tv_health_check to verify TradingView is connected"*
 
 ## CLI
 
-Every MCP tool is also accessible as a `tv` CLI command. All output is JSON for piping with `jq`.
+每个 MCP 工具同时也可以作为 `tv` CLI 命令使用。所有输出均为 JSON，便于配合 `jq` 使用管道。
 
 ```bash
-# Install globally (optional)
+# 全局安装（可选）
 npm link
 
-# Or run directly
+# 或直接运行
 node src/cli/index.js <command>
 ```
 
-### Quick Examples
+### 快速示例
 
 ```bash
-tv status                          # check connection
-tv quote                           # current price
-tv symbol AAPL                     # change symbol
-tv ohlcv --summary                 # price summary
-tv screenshot -r chart             # capture chart
-tv pine compile                    # compile Pine Script
-tv pane layout 2x2                 # 4-chart grid
-tv pane symbol 1 ES1!              # set pane symbol
-tv stream quote | jq '.close'      # monitor price changes
+tv status                          # 检查连接
+tv quote                           # 当前价格
+tv symbol AAPL                     # 切换商品代码
+tv ohlcv --summary                 # 价格摘要
+tv screenshot -r chart             # 截图图表
+tv pine compile                    # 编译 Pine Script
+tv pane layout 2x2                 # 4 图网格
+tv pane symbol 1 ES1!              # 设置窗格的商品代码
+tv stream quote | jq '.close'      # 监控价格变化
 ```
 
-### All Commands
+### 全部命令
 
 ```
 tv status / launch / state / symbol / timeframe / type / info / search
@@ -180,215 +182,215 @@ tv ui click/keyboard/hover/scroll/find/eval/type/panel/fullscreen/mouse
 tv screenshot / discover / ui-state / range / scroll
 ```
 
-## Streaming
+## 流式输出
 
-The `tv stream` commands poll your locally running TradingView Desktop instance at regular intervals via Chrome DevTools Protocol on localhost.
+`tv stream` 系列命令通过本机 localhost 上的 Chrome DevTools Protocol，按固定间隔轮询你本地运行的 TradingView Desktop 实例。
 
-No connection is made to TradingView's servers. All data stays on your machine.
+不会连接到 TradingView 的服务器。所有数据都保留在你的机器上。
 
 > [!WARNING]
-> Programmatic consumption of TradingView data may conflict with their Terms of Use regardless of the data source. You are solely responsible for ensuring your usage complies.
+> 无论数据来源如何，以编程方式消费 TradingView 数据都可能与其使用条款相冲突。你需自行承担确保使用行为合规的责任。
 
 ```bash
-tv stream quote                          # price tick monitoring
-tv stream bars                           # bar-by-bar updates
-tv stream values                         # indicator value monitoring
-tv stream lines --filter "NY Levels"     # price level monitoring
-tv stream tables --filter Profiler       # table data monitoring
-tv stream all                            # all panes at once (multi-symbol)
+tv stream quote                          # 价格跳动监控
+tv stream bars                           # 逐根 K 线更新
+tv stream values                         # 指标值监控
+tv stream lines --filter "NY Levels"     # 价格水平监控
+tv stream tables --filter Profiler       # 表格数据监控
+tv stream all                            # 一次监控所有窗格（多商品代码）
 ```
 
-## How Claude Knows Which Tool to Use
+## Claude 如何知道该用哪个工具
 
-Claude reads [`CLAUDE.md`](CLAUDE.md) automatically when working in this project. It contains a complete decision tree:
+Claude 在此项目中工作时会自动读取 [`CLAUDE.md`](CLAUDE.md)，其中包含完整的决策树：
 
-| You say... | Claude uses... |
+| 你说... | Claude 使用... |
 |------------|---------------|
-| "What's on my chart?" | `chart_get_state` → `data_get_study_values` → `quote_get` |
-| "What levels are showing?" | `data_get_pine_lines` → `data_get_pine_labels` |
-| "Read the session table" | `data_get_pine_tables` with `study_filter` |
-| "Give me a full analysis" | `quote_get` → `data_get_study_values` → `data_get_pine_lines` → `data_get_pine_labels` → `data_get_pine_tables` → `data_get_ohlcv` (summary) → `capture_screenshot` |
-| "Switch to AAPL daily" | `chart_set_symbol` → `chart_set_timeframe` |
-| "Write a Pine Script for..." | `pine_set_source` → `pine_smart_compile` → `pine_get_errors` |
-| "Start replay at March 1st" | `replay_start` → `replay_step` → `replay_trade` |
-| "Set up a 4-chart grid" | `pane_set_layout` → `pane_set_symbol` for each pane |
-| "Draw a level at 24500" | `draw_shape` (horizontal_line) |
-| "Take a screenshot" | `capture_screenshot` |
+| "What's on my chart?"（我的图表上有什么？） | `chart_get_state` → `data_get_study_values` → `quote_get` |
+| "What levels are showing?"（显示了哪些价位？） | `data_get_pine_lines` → `data_get_pine_labels` |
+| "Read the session table"（读取时段表格） | `data_get_pine_tables`（带 `study_filter`） |
+| "Give me a full analysis"（给我一份完整分析） | `quote_get` → `data_get_study_values` → `data_get_pine_lines` → `data_get_pine_labels` → `data_get_pine_tables` → `data_get_ohlcv`（摘要）→ `capture_screenshot` |
+| "Switch to AAPL daily"（切换到 AAPL 日线） | `chart_set_symbol` → `chart_set_timeframe` |
+| "Write a Pine Script for..."（写一段 Pine Script...） | `pine_set_source` → `pine_smart_compile` → `pine_get_errors` |
+| "Start replay at March 1st"（从 3 月 1 日开始回放） | `replay_start` → `replay_step` → `replay_trade` |
+| "Set up a 4-chart grid"（设置 4 图网格） | `pane_set_layout` → 为每个窗格调用 `pane_set_symbol` |
+| "Draw a level at 24500"（在 24500 画一条线） | `draw_shape`（horizontal_line） |
+| "Take a screenshot"（截个图） | `capture_screenshot` |
 
-## Tool Reference (78 MCP tools)
+## 工具参考（78 个 MCP 工具）
 
-### Chart Reading
+### 图表读取
 
-| Tool | When to use | Output size |
+| 工具 | 何时使用 | 输出体积 |
 |------|------------|-------------|
-| `chart_get_state` | First call — get symbol, timeframe, all indicator names + IDs | ~500B |
-| `data_get_study_values` | Read current RSI, MACD, BB, EMA values from all indicators | ~500B |
-| `quote_get` | Get latest price, OHLC, volume | ~200B |
-| `data_get_ohlcv` | Get price bars. **Use `summary: true`** for compact stats | 500B (summary) / 8KB (100 bars) |
+| `chart_get_state` | 首次调用——获取商品代码、周期、所有指标名称 + ID | ~500B |
+| `data_get_study_values` | 读取所有指标当前的 RSI、MACD、BB、EMA 值 | ~500B |
+| `quote_get` | 获取最新价格、OHLC、成交量 | ~200B |
+| `data_get_ohlcv` | 获取价格 K 线。需要紧凑统计时**使用 `summary: true`** | 500B（摘要）/ 8KB（100 根 K 线） |
 
-### Custom Indicator Data (Pine Drawings)
+### 自定义指标数据（Pine 绘图）
 
-Read `line.new()`, `label.new()`, `table.new()`, `box.new()` output from any visible Pine indicator.
+读取任意可见 Pine 指标输出的 `line.new()`、`label.new()`、`table.new()`、`box.new()`。
 
-| Tool | When to use | Output size |
+| 工具 | 何时使用 | 输出体积 |
 |------|------------|-------------|
-| `data_get_pine_lines` | Read horizontal price levels (support/resistance, session levels) | ~1-3KB |
-| `data_get_pine_labels` | Read text annotations + prices ("PDH 24550", "Bias Long") | ~2-5KB |
-| `data_get_pine_tables` | Read data tables (session stats, analytics dashboards) | ~1-4KB |
-| `data_get_pine_boxes` | Read price zones / ranges as {high, low} pairs | ~1-2KB |
+| `data_get_pine_lines` | 读取水平价位（支撑/阻力、时段价位） | ~1-3KB |
+| `data_get_pine_labels` | 读取文本标注 + 价格（"PDH 24550"、"Bias Long"） | ~2-5KB |
+| `data_get_pine_tables` | 读取数据表格（时段统计、分析仪表盘） | ~1-4KB |
+| `data_get_pine_boxes` | 读取价格区域/区间，格式为 {high, low} 对 | ~1-2KB |
 
-**Always use `study_filter`** to target a specific indicator: `study_filter: "Profiler"`.
+**务必使用 `study_filter`** 来锁定特定指标：`study_filter: "Profiler"`。
 
-### Chart Control
+### 图表控制
 
-| Tool | What it does |
+| 工具 | 作用 |
 |------|-------------|
-| `chart_set_symbol` | Change ticker (BTCUSD, AAPL, ES1!, NYMEX:CL1!) |
-| `chart_set_timeframe` | Change resolution (1, 5, 15, 60, D, W, M) |
-| `chart_set_type` | Change style (Candles, HeikinAshi, Line, Area, Renko) |
-| `chart_manage_indicator` | Add/remove indicators. **Use full names**: "Relative Strength Index" not "RSI" |
-| `chart_scroll_to_date` | Jump to a date (ISO: "2025-01-15") |
-| `chart_set_visible_range` | Zoom to exact range (unix timestamps) |
-| `symbol_info` / `symbol_search` | Symbol metadata and search |
-| `indicator_set_inputs` / `indicator_toggle_visibility` | Change indicator settings, show/hide |
+| `chart_set_symbol` | 更改商品代码（BTCUSD、AAPL、ES1!、NYMEX:CL1!） |
+| `chart_set_timeframe` | 更改周期（1、5、15、60、D、W、M） |
+| `chart_set_type` | 更改样式（Candles、HeikinAshi、Line、Area、Renko） |
+| `chart_manage_indicator` | 添加/移除指标。**使用完整名称**："Relative Strength Index" 而非 "RSI" |
+| `chart_scroll_to_date` | 跳转到指定日期（ISO 格式："2025-01-15"） |
+| `chart_set_visible_range` | 缩放到精确区间（unix 时间戳） |
+| `symbol_info` / `symbol_search` | 商品代码元数据与搜索 |
+| `indicator_set_inputs` / `indicator_toggle_visibility` | 更改指标设置，显示/隐藏 |
 
-### Multi-Pane Layouts
+### 多窗格布局
 
-| Tool | What it does |
+| 工具 | 作用 |
 |------|-------------|
-| `pane_list` | List all panes with symbols and active state |
-| `pane_set_layout` | Change grid: `s`, `2h`, `2v`, `2x2`, `4`, `6`, `8` |
-| `pane_focus` | Focus a specific pane by index |
-| `pane_set_symbol` | Set symbol on any pane |
+| `pane_list` | 列出所有窗格及其商品代码和活动状态 |
+| `pane_set_layout` | 更改网格：`s`、`2h`、`2v`、`2x2`、`4`、`6`、`8` |
+| `pane_focus` | 按索引聚焦特定窗格 |
+| `pane_set_symbol` | 为任意窗格设置商品代码 |
 
-### Tab Management
+### 标签页管理
 
-| Tool | What it does |
+| 工具 | 作用 |
 |------|-------------|
-| `tab_list` | List open chart tabs |
-| `tab_new` / `tab_close` | Open/close tabs |
-| `tab_switch` | Switch to a tab by index |
+| `tab_list` | 列出已打开的图表标签页 |
+| `tab_new` / `tab_close` | 打开/关闭标签页 |
+| `tab_switch` | 按索引切换标签页 |
 
-### Pine Script Development
+### Pine Script 开发
 
-| Tool | Step |
+| 工具 | 步骤 |
 |------|------|
-| `pine_set_source` | 1. Inject code into editor |
-| `pine_smart_compile` | 2. Compile with auto-detection + error check |
-| `pine_get_errors` | 3. Read compilation errors if any |
-| `pine_get_console` | 4. Read log.info() output |
-| `pine_save` | 5. Save to TradingView cloud |
-| `pine_get_source` | Read current script (**warning: can be 200KB+ for complex scripts**) |
-| `pine_new` | Create blank indicator/strategy/library |
-| `pine_open` / `pine_list_scripts` | Open or list saved scripts |
-| `pine_analyze` | Offline static analysis (no chart needed) |
-| `pine_check` | Server-side compile check (no chart needed) |
+| `pine_set_source` | 1. 将代码注入编辑器 |
+| `pine_smart_compile` | 2. 自动检测并编译，同时检查错误 |
+| `pine_get_errors` | 3. 读取编译错误（如有） |
+| `pine_get_console` | 4. 读取 log.info() 输出 |
+| `pine_save` | 5. 保存到 TradingView 云端 |
+| `pine_get_source` | 读取当前脚本（**警告：复杂脚本可能超过 200KB**） |
+| `pine_new` | 创建空白指标/策略/库 |
+| `pine_open` / `pine_list_scripts` | 打开或列出已保存的脚本 |
+| `pine_analyze` | 离线静态分析（无需图表） |
+| `pine_check` | 服务端编译检查（无需图表） |
 
-### Replay Mode
+### 回放模式
 
-| Tool | Step |
+| 工具 | 步骤 |
 |------|------|
-| `replay_start` | Enter replay at a date |
-| `replay_step` | Advance one bar |
-| `replay_autoplay` | Auto-advance (set speed in ms) |
-| `replay_trade` | Buy/sell/close positions |
-| `replay_status` | Check position, P&L, date |
-| `replay_stop` | Return to realtime |
+| `replay_start` | 从某个日期进入回放 |
+| `replay_step` | 前进一根 K 线 |
+| `replay_autoplay` | 自动前进（以毫秒为单位设置速度） |
+| `replay_trade` | 买入/卖出/平仓 |
+| `replay_status` | 查看仓位、盈亏、日期 |
+| `replay_stop` | 返回实时行情 |
 
-### Drawing, Alerts, UI Automation
+### 绘图、警报、UI 自动化
 
-| Tool | What it does |
+| 工具 | 作用 |
 |------|-------------|
-| `draw_shape` | Draw horizontal_line, trend_line, rectangle, text |
-| `draw_list` / `draw_remove_one` / `draw_clear` | Manage drawings |
-| `alert_create` / `alert_list` / `alert_delete` | Manage price alerts |
-| `capture_screenshot` | Screenshot (regions: full, chart, strategy_tester) |
-| `batch_run` | Run action across multiple symbols/timeframes |
-| `watchlist_get` / `watchlist_add` | Read/modify watchlist |
-| `layout_list` / `layout_switch` | Manage saved layouts |
-| `ui_open_panel` / `ui_click` / `ui_evaluate` | UI automation |
-| `tv_launch` / `tv_health_check` / `tv_discover` | Connection management |
+| `draw_shape` | 绘制 horizontal_line、trend_line、rectangle、text |
+| `draw_list` / `draw_remove_one` / `draw_clear` | 管理绘图 |
+| `alert_create` / `alert_list` / `alert_delete` | 管理价格警报 |
+| `capture_screenshot` | 截图（区域：full、chart、strategy_tester） |
+| `batch_run` | 跨多个商品代码/周期运行操作 |
+| `watchlist_get` / `watchlist_add` | 读取/修改自选列表 |
+| `layout_list` / `layout_switch` | 管理已保存的布局 |
+| `ui_open_panel` / `ui_click` / `ui_evaluate` | UI 自动化 |
+| `tv_launch` / `tv_health_check` / `tv_discover` | 连接管理 |
 
-## Context Management
+## 上下文管理
 
-Tools return compact output by default to minimize context usage. For a typical "analyze my chart" workflow, total context is ~5-10KB instead of ~80KB.
+工具默认返回紧凑输出以最小化上下文占用。对于典型的"分析我的图表"工作流，总上下文约为 5-10KB，而非约 80KB。
 
-| Feature | How it saves context |
+| 特性 | 如何节省上下文 |
 |---------|---------------------|
-| Pine lines | Returns deduplicated price levels only, not every line object |
-| Pine labels | Capped at 50 per study, text+price only |
-| Pine tables | Pre-formatted row strings, no cell metadata |
-| Pine boxes | Deduplicated {high, low} zones only |
-| OHLCV summary mode | Stats + last 5 bars instead of all bars |
-| Indicator inputs | Encrypted/encoded blobs auto-filtered |
-| `verbose: true` | Pass on any pine tool to get raw data with IDs/colors when needed |
-| `study_filter` | Target one indicator instead of scanning all |
+| Pine 线 | 仅返回去重后的价位，而非每一个线对象 |
+| Pine 标签 | 每个脚本(指标)最多 50 条，仅含文本+价格 |
+| Pine 表格 | 预格式化的行字符串，不含单元格元数据 |
+| Pine 区域 | 仅返回去重后的 {high, low} 区间 |
+| OHLCV 摘要模式 | 统计数据 + 最后 5 根 K 线，而非全部 K 线 |
+| 指标输入 | 加密/编码的数据块自动过滤 |
+| `verbose: true` | 传给任意 pine 工具，在需要时获取带 ID/颜色的原始数据 |
+| `study_filter` | 锁定单个指标，而非扫描全部 |
 
-## Finding TradingView on Your System
+## 在你的系统中查找 TradingView
 
-Launch scripts and `tv_launch` auto-detect TradingView. If auto-detection fails:
+启动脚本和 `tv_launch` 会自动检测 TradingView。如果自动检测失败：
 
-| Platform | Common Locations |
+| 平台 | 常见位置 |
 |----------|-----------------|
 | **Mac** | `/Applications/TradingView.app/Contents/MacOS/TradingView` |
-| **Windows** | `%LOCALAPPDATA%\TradingView\TradingView.exe`, `%PROGRAMFILES%\WindowsApps\TradingView*\TradingView.exe` |
-| **Linux** | `/opt/TradingView/tradingview`, `~/.local/share/TradingView/TradingView`, `/snap/tradingview/current/tradingview` |
+| **Windows** | `%LOCALAPPDATA%\TradingView\TradingView.exe`、`%PROGRAMFILES%\WindowsApps\TradingView*\TradingView.exe` |
+| **Linux** | `/opt/TradingView/tradingview`、`~/.local/share/TradingView/TradingView`、`/snap/tradingview/current/tradingview` |
 
-The key flag: `--remote-debugging-port=9222`
+关键参数：`--remote-debugging-port=9222`
 
-## Testing
+## 测试
 
 ```bash
-# Requires TradingView running with --remote-debugging-port=9222
+# 需要 TradingView 在 --remote-debugging-port=9222 下运行
 npm test
 ```
 
-29 tests covering: Pine Script static analysis, server-side compilation, and CLI routing.
+29 个测试，覆盖：Pine Script 静态分析、服务端编译、以及 CLI 路由。
 
-## Architecture
+## 架构
 
 ```
 Claude Code  ←→  MCP Server (stdio)  ←→  CDP (port 9222)  ←→  TradingView Desktop (Electron)
 ```
 
-- **Transport**: MCP over stdio (78 tools) + CLI (`tv` command, 30 commands with 66 subcommands)
-- **Connection**: Chrome DevTools Protocol on localhost:9222
-- **Streaming**: Poll-and-diff loop with deduplication, JSONL output to stdout
-- **No dependencies** beyond `@modelcontextprotocol/sdk` and `chrome-remote-interface`
+- **传输层**：MCP over stdio（78 个工具）+ CLI（`tv` 命令，30 个命令，66 个子命令）
+- **连接方式**：localhost:9222 上的 Chrome DevTools Protocol
+- **流式输出**：带去重的轮询-差分循环，向 stdout 输出 JSONL
+- **无其他依赖**，仅依赖 `@modelcontextprotocol/sdk` 和 `chrome-remote-interface`
 
-## Attributions
+## 版权声明
 
-This project is not affiliated with, endorsed by, or associated with:
-- **TradingView Inc.** — TradingView is a trademark of TradingView Inc.
-- **Anthropic** — Claude and Claude Code are trademarks of Anthropic, PBC.
+本项目与以下各方没有任何关联、背书或合作关系：
+- **TradingView Inc.** — TradingView 是 TradingView Inc. 的商标。
+- **Anthropic** — Claude 与 Claude Code 是 Anthropic, PBC 的商标。
 
-This tool is an independent MCP server that connects to Claude Code via the standard MCP protocol. It does not contain or modify any Anthropic software.
+本工具是一个独立的 MCP 服务器，通过标准 MCP 协议连接到 Claude Code。它不包含也不修改任何 Anthropic 软件。
 
-## Disclaimer
+## 免责声明
 
-This project is provided **for personal, educational, and research purposes only**.
+本项目仅供**个人、教育及研究用途**。
 
-**How this tool works:** This tool uses Chrome DevTools Protocol (CDP), the standard debugging interface built into Chromium-based applications. It does not reverse engineer any proprietary TradingView protocol, connect to TradingView's servers, or bypass any access controls. The debug port must be explicitly enabled by the user via a standard Chromium command-line flag (`--remote-debugging-port=9222`).
+**本工具的工作方式：** 本工具使用 Chrome DevTools Protocol (CDP)，这是内置于基于 Chromium 的应用中的标准调试接口。它不会逆向工程任何 TradingView 专有协议，不会连接 TradingView 的服务器，也不会绕过任何访问控制。调试端口必须由用户通过标准 Chromium 命令行参数（`--remote-debugging-port=9222`）显式启用。
 
-By using this software, you acknowledge and agree that:
+使用本软件即表示你确认并同意：
 
-1. **You are solely responsible** for ensuring your use of this tool complies with [TradingView's Terms of Use](https://www.tradingview.com/policies/) and all applicable laws.
-2. TradingView's Terms of Use **restrict automated data collection, scraping, and non-display usage** of their platform and data. This tool uses Chrome DevTools Protocol to programmatically interact with the TradingView Desktop app, which may conflict with those terms.
-3. **You assume all risk** associated with using this tool. The authors are not responsible for any account bans, suspensions, legal actions, or other consequences resulting from its use.
-4. This tool **must not be used** for, including but not limited to:
-   - Redistributing, reselling, or commercially exploiting TradingView's market data
-   - Circumventing TradingView's access controls or subscription restrictions
-   - Performing automated trading or algorithmic decision-making using extracted data
-   - Violating the intellectual property rights of Pine Script indicator authors
-   - Connecting to TradingView's servers or infrastructure (all access is via the locally running Desktop app)
-5. The streaming functionality monitors your locally running TradingView Desktop instance only. It does not connect to TradingView's servers or extract data from TradingView's infrastructure.
-6. Market data accessed through this tool remains subject to exchange and data provider licensing terms. **Do not redistribute, store, or commercially exploit any data obtained through this tool.**
-7. This tool accesses internal, undocumented TradingView application interfaces that may change or break at any time without notice.
+1. **你自行负责**确保你对本工具的使用符合 [TradingView 的使用条款](https://www.tradingview.com/policies/)及所有适用法律。
+2. TradingView 的使用条款**限制对其平台和数据进行自动化数据采集、抓取以及非展示性用途**。本工具使用 Chrome DevTools Protocol 以编程方式与 TradingView Desktop 应用交互，这可能与上述条款相冲突。
+3. **你承担使用本工具的一切风险。** 作者不对因使用本工具而导致的任何账号封禁、暂停、法律诉讼或其他后果负责。
+4. 本工具**不得用于**，包括但不限于：
+   - 再分发、转售或商业化利用 TradingView 的市场数据
+   - 规避 TradingView 的访问控制或订阅限制
+   - 使用提取的数据执行自动化交易或算法决策
+   - 侵犯 Pine Script 脚本(指标)作者的知识产权
+   - 连接 TradingView 的服务器或基础设施（所有访问均通过本地运行的 Desktop 应用完成）
+5. 流式功能仅监控你本地运行的 TradingView Desktop 实例。它不会连接 TradingView 的服务器，也不会从 TradingView 的基础设施中提取数据。
+6. 通过本工具获取的市场数据仍受交易所及数据提供方的许可条款约束。**不得再分发、存储或商业化利用通过本工具获取的任何数据。**
+7. 本工具访问的是内部的、未公开文档的 TradingView 应用接口，这些接口可能随时发生变化或失效，且不会事先通知。
 
-**Use at your own risk.** If you are unsure whether your intended use complies with TradingView's terms, do not use this tool.
+**使用风险自负。** 如果你不确定你的预期用途是否符合 TradingView 的条款，请不要使用本工具。
 
-## License
+## 许可证
 
-MIT — see [LICENSE](LICENSE) for details.
+MIT — 详见 [LICENSE](LICENSE)。
 
-The MIT license applies to the source code of this project only. It does not grant any rights to TradingView's software, data, trademarks, or intellectual property.
+MIT 许可证仅适用于本项目的源代码。它不授予任何关于 TradingView 软件、数据、商标或知识产权的权利。

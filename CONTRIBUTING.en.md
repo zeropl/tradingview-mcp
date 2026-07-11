@@ -1,3 +1,5 @@
+> 🌏 **English** ｜ [中文](CONTRIBUTING.md)
+
 # Contributing
 
 Thanks for your interest in contributing to tradingview-mcp.

@@ -1,31 +1,34 @@
-# Security Policy
+> 🌏 [English](SECURITY.en.md) ｜ **中文**
 
-## Reporting a Vulnerability
+# 安全策略
 
-If you discover a security vulnerability in this project, please report it responsibly.
+## 报告漏洞
 
-**Email:** Open a private security advisory via [GitHub Security Advisories](https://github.com/tradesdontlie/tradingview-mcp/security/advisories/new).
+如果你在本项目中发现安全漏洞，请负责任地进行报告。
 
-**Do not** open a public issue for security vulnerabilities.
+**邮件：** 通过 [GitHub Security Advisories](https://github.com/tradesdontlie/tradingview-mcp/security/advisories/new) 提交私密安全公告。
 
-## Scope
+**请勿**为安全漏洞创建公开 issue。
 
-This project connects to a locally running TradingView Desktop instance via Chrome DevTools Protocol on `localhost:9222`. Security concerns in scope include:
+## 范围
 
-- Code injection via crafted tool inputs
-- Unintended data exposure through tool outputs
-- Credential or session token leakage
-- Vulnerabilities in the MCP server or CLI that could be exploited locally
+本项目通过 Chrome DevTools Protocol（`localhost:9222`）连接本地运行的 TradingView Desktop 实例。以下安全问题在报告范围内：
 
-## Out of Scope
+- 通过构造的工具输入进行代码注入
+- 工具输出导致的意外数据泄露
+- 凭据或会话令牌泄露
+- MCP 服务器或 CLI 中可被本地利用的漏洞
 
-- TradingView's own security (report to TradingView directly)
-- Chrome DevTools Protocol security (report to Google/Chromium)
-- Claude Code or MCP SDK security (report to Anthropic)
+## 不在范围内
 
-## Best Practices for Users
+- TradingView 自身的安全问题（请直接报告给 TradingView）
+- Chrome DevTools Protocol 的安全问题（请报告给 Google/Chromium）
+- Claude Code 或 MCP SDK 的安全问题（请报告给 Anthropic）
 
-- Only run TradingView with `--remote-debugging-port=9222` on localhost
-- Do not expose port 9222 to your network or the internet
-- Do not pipe `tv stream` output to external services without reviewing the data
-- Keep your TradingView Desktop and Node.js installations up to date
+## 用户最佳实践
+
+- 仅在本地（localhost）使用 `--remote-debugging-port=9222` 运行 TradingView
+- 不要将端口 9222 暴露给你的网络或互联网
+- 在未审查数据的情况下，不要将 `tv stream` 的输出传递给外部服务
+- 保持 TradingView Desktop 和 Node.js 安装为最新版本
+</content>

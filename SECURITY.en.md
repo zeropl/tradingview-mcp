@@ -1,3 +1,5 @@
+> 🌏 **English** ｜ [中文](SECURITY.md)
+
 # Security Policy
 
 ## Reporting a Vulnerability

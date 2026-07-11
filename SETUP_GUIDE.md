@@ -1,8 +1,10 @@
-# Setup Guide for Claude Code
+> 🌏 [English](SETUP_GUIDE.en.md) ｜ **中文**
 
-This file is a step-by-step guide for Claude Code (or any LLM agent) to install and configure the TradingView MCP server. If a user asks you to install or set up this project, follow these steps exactly.
+# Claude Code 安装指南
 
-## Step 1: Clone and Install
+本文档是面向 Claude Code（或任何 LLM agent）的分步指南，用于安装和配置 TradingView MCP server。如果用户要求你安装或配置本项目，请严格按以下步骤执行。
+
+## 第 1 步：克隆并安装
 
 ```bash
 git clone https://github.com/tradesdontlie/tradingview-mcp.git ~/tradingview-mcp
@@ -10,11 +12,11 @@ cd ~/tradingview-mcp
 npm install
 ```
 
-If the user specifies a different install path, use that instead of `~/tradingview-mcp`.
+如果用户指定了不同的安装路径，用该路径替代 `~/tradingview-mcp`。
 
-## Step 2: Add to MCP Config
+## 第 2 步：添加到 MCP 配置
 
-Add the server to the user's Claude Code MCP configuration. The config file is at `~/.claude/.mcp.json` (global) or `.mcp.json` (project-level).
+将该 server 添加到用户的 Claude Code MCP 配置中。配置文件位于 `~/.claude/.mcp.json`（全局）或 `.mcp.json`（项目级）。
 
 ```json
 {
@@ -27,35 +29,35 @@ Add the server to the user's Claude Code MCP configuration. The config file is a
 }
 ```
 
-Replace `<INSTALL_PATH>` with the actual path where the repo was cloned (e.g., `/Users/username/tradingview-mcp`).
+将 `<INSTALL_PATH>` 替换为仓库实际克隆到的路径（例如 `/Users/username/tradingview-mcp`）。
 
-If the config file already exists and has other servers, merge the `tradingview` entry into the existing `mcpServers` object. Do not overwrite other servers.
+如果配置文件已存在且包含其他 server，请将 `tradingview` 这一项合并进现有的 `mcpServers` 对象中，不要覆盖其他 server。
 
-## Step 3: Launch TradingView Desktop
+## 第 3 步：启动 TradingView 桌面版
 
-TradingView Desktop must be running with Chrome DevTools Protocol enabled.
+TradingView 桌面版必须在启用 Chrome DevTools Protocol 的情况下运行。
 
-**Auto-detect and launch (recommended):**
-After the MCP server is connected, use the `tv_launch` tool — it auto-detects TradingView on Mac, Windows, and Linux.
+**自动检测并启动（推荐）：**
+在 MCP server 连接后，使用 `tv_launch` 工具——它可以在 Mac、Windows 和 Linux 上自动检测 TradingView。
 
-**Manual launch by platform:**
+**按平台手动启动：**
 
-Mac:
+Mac：
 ```bash
 /Applications/TradingView.app/Contents/MacOS/TradingView --remote-debugging-port=9222
 ```
 
-Windows:
+Windows：
 
-TradingView for Windows now ships **only as an MSIX package** (Microsoft Store and tvd-packages.tradingview.com both install under `C:\Program Files\WindowsApps\`). Use the launch script — it resolves the install via `Get-AppxPackage`, which works without admin rights:
+Windows 版 TradingView 现在**仅以 MSIX 包形式发布**（Microsoft Store 和 tvd-packages.tradingview.com 都会安装到 `C:\Program Files\WindowsApps\` 下）。请使用启动脚本——它通过 `Get-AppxPackage` 解析安装位置，无需管理员权限即可运行：
 
 ```bat
 scripts\launch_tv_debug.bat
 ```
 
-Or, preferred: let the `tv_launch` MCP tool do it — it auto-detects MSIX installs and, on Windows builds where launching from `WindowsApps` is blocked with **"Access is denied"**, automatically copies the package to `%LOCALAPPDATA%\tradingview-mcp\` (one-time, ~330MB) and launches from the copy. The copy keeps your login, layout, and chart state. If the fallback was used, the result includes `msix_local_copy: true`.
+或者，更推荐的做法：让 `tv_launch` 这个 MCP 工具来处理——它能自动检测 MSIX 安装，并且在某些从 `WindowsApps` 启动会被拦截并提示 **"Access is denied"** 的 Windows 版本上，会自动将安装包复制到 `%LOCALAPPDATA%\tradingview-mcp\`（一次性操作，约 330MB），然后从副本启动。该副本会保留你的登录状态、布局和图表状态。如果使用了这个回退方案，返回结果中会包含 `msix_local_copy: true`。
 
-Manual equivalent of that fallback, if you need it:
+如果需要手动执行该回退方案的等效操作：
 
 ```powershell
 $pkg = (Get-AppxPackage TradingView.Desktop).InstallLocation
@@ -63,30 +65,30 @@ Copy-Item "$pkg\*" "$env:LOCALAPPDATA\tradingview-mcp\TradingView" -Recurse -For
 & "$env:LOCALAPPDATA\tradingview-mcp\TradingView\TradingView.exe" --remote-debugging-port=9222
 ```
 
-Reading files out of `WindowsApps` by exact path is allowed even where executing them isn't. Do **not** try to change ACLs on `WindowsApps` with `icacls` — it fails and can break app servicing.
+通过精确路径读取 `WindowsApps` 中的文件是允许的，即使无法执行它们。**不要**尝试用 `icacls` 修改 `WindowsApps` 的 ACL——这会失败，还可能破坏应用的 servicing 机制。
 
-Legacy (pre-MSIX) installs:
+旧版（MSIX 之前）安装：
 ```bash
 %LOCALAPPDATA%\TradingView\TradingView.exe --remote-debugging-port=9222
 ```
 
-Linux:
+Linux：
 ```bash
 /opt/TradingView/tradingview --remote-debugging-port=9222
-# or: tradingview --remote-debugging-port=9222
+# 或：tradingview --remote-debugging-port=9222
 ```
 
-## Step 4: Restart Claude Code
+## 第 4 步：重启 Claude Code
 
-The MCP server only loads when Claude Code starts. After adding the config:
+MCP server 只在 Claude Code 启动时加载。添加完配置后：
 
-1. Exit Claude Code (Ctrl+C)
-2. Relaunch Claude Code
-3. The tradingview MCP server should connect automatically
+1. 退出 Claude Code（Ctrl+C）
+2. 重新启动 Claude Code
+3. tradingview MCP server 应会自动连接
 
-## Step 5: Verify Connection
+## 第 5 步：验证连接
 
-Use the `tv_health_check` tool. Expected response:
+使用 `tv_health_check` 工具。预期响应：
 
 ```json
 {
@@ -97,33 +99,33 @@ Use the `tv_health_check` tool. Expected response:
 }
 ```
 
-If `cdp_connected: false`, TradingView is not running with `--remote-debugging-port=9222`.
+如果 `cdp_connected: false`，说明 TradingView 没有以 `--remote-debugging-port=9222` 参数运行。
 
-## Step 6: Install CLI (Optional)
+## 第 6 步：安装 CLI（可选）
 
-To use the `tv` CLI command globally:
+要在全局使用 `tv` CLI 命令：
 
 ```bash
 cd ~/tradingview-mcp
 npm link
 ```
 
-Then `tv status`, `tv quote`, `tv pine compile`, etc. work from anywhere.
+之后 `tv status`、`tv quote`、`tv pine compile` 等命令即可在任何位置使用。
 
-## Troubleshooting
+## 故障排查
 
-| Problem | Solution |
+| 问题 | 解决方案 |
 |---------|----------|
-| `cdp_connected: false` | Launch TradingView with `--remote-debugging-port=9222` |
-| Windows: "Access is denied" launching from `WindowsApps` | Use `tv_launch` (auto copy-fallback) or the manual copy snippet in Step 3 — never `icacls` on WindowsApps |
-| `ECONNREFUSED` | TradingView isn't running or port 9222 is blocked |
-| MCP server not showing in Claude Code | Check `~/.claude/.mcp.json` syntax, restart Claude Code |
-| `tv` command not found | Run `npm link` from the project directory |
-| Tools return stale data | TradingView may still be loading — wait a few seconds |
-| Pine Editor tools fail | Open the Pine Editor panel first (`ui_open_panel pine-editor open`) |
+| `cdp_connected: false` | 以 `--remote-debugging-port=9222` 参数启动 TradingView |
+| Windows："Access is denied"，无法从 `WindowsApps` 启动 | 使用 `tv_launch`（自动复制回退）或第 3 步中的手动复制脚本——切勿对 WindowsApps 使用 `icacls` |
+| `ECONNREFUSED` | TradingView 未运行，或 9222 端口被阻塞 |
+| MCP server 未出现在 Claude Code 中 | 检查 `~/.claude/.mcp.json` 语法，重启 Claude Code |
+| 找不到 `tv` 命令 | 在项目目录下运行 `npm link` |
+| 工具返回过期数据 | TradingView 可能仍在加载中——等待几秒 |
+| Pine 编辑器工具失败 | 先打开 Pine 编辑器面板（`ui_open_panel pine-editor open`） |
 
-## What to Read Next
+## 接下来该读什么
 
-- `CLAUDE.md` — Decision tree for which tool to use when (auto-loaded by Claude Code)
-- `README.md` — Full tool reference (78 MCP tools, 30 CLI commands)
-- `RESEARCH.md` — Research context and open questions
+- `CLAUDE.md` —— 各工具的使用场景决策树（由 Claude Code 自动加载）
+- `README.md` —— 完整工具参考（78 个 MCP 工具，30 个 CLI 命令）
+- `RESEARCH.md` —— 研究背景与待解决问题
