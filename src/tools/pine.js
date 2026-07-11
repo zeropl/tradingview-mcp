@@ -40,7 +40,7 @@ export function registerPineTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
-  server.tool('pine_new', 'Create a new blank Pine Script', {
+  server.tool('pine_new', 'Create a new blank Pine Script. If the editor currently holds a SAVED script, this creates a real new script via the editor menu (never reuses the buffer in place — that would make the next save/compile overwrite the saved script); errors if the menu flow is unavailable.', {
     type: z.enum(['indicator', 'strategy', 'library']).describe('Type of script to create'),
   }, async ({ type }) => {
     try { return jsonResult(await core.newScript({ type })); }

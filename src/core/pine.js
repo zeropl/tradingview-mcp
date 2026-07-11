@@ -9,6 +9,16 @@ import { evaluate, evaluateAsync, getClient } from '../connection.js';
 // TradingView Desktop uses Cmd-based shortcuts on macOS.
 const PRIMARY_MODIFIER = process.platform === 'darwin' ? 4 : 2;
 
+// Dependency injection for unit tests (same pattern as chart.js/replay.js).
+// Functions that take `_deps` shadow the module-level imports with these.
+function _resolve(deps) {
+  return {
+    evaluate: deps?.evaluate || evaluate,
+    evaluateAsync: deps?.evaluateAsync || evaluateAsync,
+    getClient: deps?.getClient || getClient,
+  };
+}
+
 // Focuses the visible Pine Monaco textarea so keyboard shortcuts dispatched
 // via CDP actually reach the editor. Synthetic CDP mouse clicks do not move
 // DOM focus, so without this the Cmd/Ctrl+Enter and Cmd/Ctrl+S fallbacks are
@@ -97,7 +107,8 @@ const FIND_MONACO = `
  * Opens the Pine Editor panel and waits for Monaco to become available.
  * Returns true if editor is accessible, false on timeout.
  */
-export async function ensurePineEditorOpen() {
+export async function ensurePineEditorOpen(_deps) {
+  const { evaluate } = _resolve(_deps);
   const already = await evaluate(`
     (function() {
       var m = ${FIND_MONACO};
@@ -562,9 +573,180 @@ export async function smartCompile() {
   };
 }
 
-export async function newScript({ type }) {
-  const editorReady = await ensurePineEditorOpen();
+// ── Editor↔script binding detection ──
+// The Pine editor persists its working state to localStorage per dock:
+// 'bottom_last_edited_script' (bottom panel) / 'last_edited_script' (right
+// sidebar), keyed by username. A `scriptIdPart` in that entry means the editor
+// is bound to a SAVED cloud script — setValue() would keep that binding, so the
+// next save/compile silently overwrites the saved script in place. This is
+// locale-independent, unlike scraping the header for "Unsaved version" text.
+const READ_EDITOR_BINDING = `
+  (function() {
+    function isVisible(node) {
+      if (!node || node.offsetParent === null) return false;
+      var r = node.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }
+    var eds = document.querySelectorAll('.monaco-editor.pine-editor-monaco');
+    var vis = null;
+    for (var i = 0; i < eds.length; i++) { if (isVisible(eds[i])) { vis = eds[i]; break; } }
+    var dock = 'unknown';
+    var n = vis;
+    while (n) {
+      var cls = (typeof n.className === 'string') ? n.className : '';
+      if (cls.indexOf('bottom-widgetbar-content') !== -1) { dock = 'bottom'; break; }
+      if (cls.indexOf('widgetbar-widget') !== -1) { dock = 'side'; break; }
+      n = n.parentElement;
+    }
+    // Only the visible editor's own key is authoritative; when the dock is
+    // unknown, check both and treat any binding as bound (fail safe).
+    var keys = dock === 'bottom' ? ['bottom_last_edited_script']
+             : dock === 'side' ? ['last_edited_script']
+             : ['bottom_last_edited_script', 'last_edited_script'];
+    var name = null, storageKey = null;
+    for (var k = 0; k < keys.length; k++) {
+      var raw = null;
+      try { raw = localStorage.getItem(keys[k]); } catch (e) {}
+      if (!raw) continue;
+      try {
+        var byUser = JSON.parse(raw);
+        var users = Object.keys(byUser);
+        for (var u = 0; u < users.length; u++) {
+          var entry = byUser[users[u]];
+          if (entry && entry.scriptIdPart) {
+            return { bound: true, script_id: entry.scriptIdPart,
+                     script_name: entry.scriptName || entry.scriptTitle || null,
+                     storage_key: keys[k], dock: dock };
+          }
+          if (entry && !name) { name = entry.scriptName || null; storageKey = keys[k]; }
+        }
+      } catch (e) {}
+    }
+    return { bound: false, script_name: name, storage_key: storageKey, dock: dock };
+  })()
+`;
+
+// Clicks a visible menu item whose text matches the given pattern. TradingView
+// renders menus in portals, so search the whole document.
+function clickMenuItemJS(pattern) {
+  return `
+    (function() {
+      var re = new RegExp(${JSON.stringify(pattern)}, 'i');
+      var items = document.querySelectorAll('[role="menuitem"], [data-name="menu-inner"] [class*="item"], [class*="menuItem"], [class*="dropdown"] [class*="item"]');
+      for (var i = 0; i < items.length; i++) {
+        var el = items[i];
+        if (el.offsetParent === null) continue;
+        var t = (el.textContent || '').trim();
+        if (t && t.length < 60 && re.test(t)) { el.click(); return t; }
+      }
+      return null;
+    })()
+  `;
+}
+
+// Clicks the Pine editor's "Open script" dropdown (the entry point of the
+// "Open script → Create new" menu). Some layouts (e.g. macOS desktop bottom
+// panel) hide the editor header entirely — then this returns false.
+const CLICK_OPEN_SCRIPT_MENU = `
+  (function() {
+    var re = /打开脚本|Open script/i;
+    var els = document.querySelectorAll('button, [role="button"], [data-name="open-script"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.offsetParent === null) continue;
+      var label = (el.getAttribute('aria-label') || '') + '|' + (el.getAttribute('data-tooltip') || '') + '|' + (el.getAttribute('title') || '') + '|' + (el.textContent || '').trim().slice(0, 60);
+      if (re.test(label) || el.getAttribute('data-name') === 'open-script') { el.click(); return true; }
+    }
+    return false;
+  })()
+`;
+
+// Best-effort menu cleanup after a failed flow (Escape + outside click).
+const CLOSE_ANY_MENU = `
+  (function() {
+    try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (e) {}
+    try { document.body.click(); } catch (e) {}
+    return true;
+  })()
+`;
+
+// Drives "Open script → Create new → <type>" and verifies the editor was
+// actually rebound to a fresh script. Returns { created, reason }.
+async function createNewViaMenu({ type, evaluate }) {
+  const typePattern = { indicator: '指标|Indicator', strategy: '策略|Strategy', library: '库(?!存)|Library' }[type] || '指标|Indicator';
+
+  const beforeSource = await evaluate(`
+    (function() {
+      var m = ${FIND_MONACO};
+      return m ? m.editor.getValue() : null;
+    })()
+  `);
+
+  const opened = await evaluate(CLICK_OPEN_SCRIPT_MENU);
+  if (!opened) {
+    return { created: false, reason: 'No "Open script / 打开脚本" menu button was found — this TradingView layout hides the Pine Editor header.' };
+  }
+
+  // "Create new" item (may itself open a type submenu).
+  let createClicked = null;
+  for (let i = 0; i < 10 && !createClicked; i++) {
+    await new Promise(r => setTimeout(r, 200));
+    createClicked = await evaluate(clickMenuItemJS('创建新的|新建|Create new'));
+  }
+  if (!createClicked) {
+    await evaluate(CLOSE_ANY_MENU);
+    return { created: false, reason: 'The "Create new / 创建新的" menu item did not appear.' };
+  }
+
+  // Type submenu (indicator / strategy / library). If the "Create new" click
+  // already created the script directly, this just finds nothing — fine.
+  let typeClicked = null;
+  for (let i = 0; i < 5 && !typeClicked; i++) {
+    await new Promise(r => setTimeout(r, 200));
+    typeClicked = await evaluate(clickMenuItemJS(typePattern));
+  }
+
+  // Verify: the binding is gone or the buffer content actually changed.
+  for (let i = 0; i < 10; i++) {
+    await new Promise(r => setTimeout(r, 300));
+    const binding = await evaluate(READ_EDITOR_BINDING);
+    if (binding && binding.bound === false) return { created: true };
+    const source = await evaluate(`
+      (function() {
+        var m = ${FIND_MONACO};
+        return m ? m.editor.getValue() : null;
+      })()
+    `);
+    if (source !== null && beforeSource !== null && source !== beforeSource) return { created: true };
+  }
+  await evaluate(CLOSE_ANY_MENU);
+  return { created: false, reason: 'The menu was clicked but the editor still appears bound to the saved script.' };
+}
+
+export async function newScript({ type, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
+  const editorReady = await ensurePineEditorOpen(_deps);
   if (!editorReady) throw new Error('Could not open Pine Editor.');
+
+  // Guard against in-place overwrite: if the editor is bound to a saved cloud
+  // script, setValue() keeps that binding and the next save/compile rewrites
+  // the saved script (and every chart study using it). This actually happened —
+  // a user's saved script was clobbered and had to be restored from pine-facade
+  // version history. Create a REAL new script via the menu, or refuse.
+  const binding = (await evaluate(READ_EDITOR_BINDING)) || { bound: false };
+  if (binding.bound) {
+    const menuResult = await createNewViaMenu({ type, evaluate });
+    if (!menuResult.created) {
+      const name = binding.script_name || binding.script_id;
+      throw new Error(
+        `Refusing to reuse the current editor: it is bound to the saved script "${name}", ` +
+        'so injecting a new template here would make the next save/compile overwrite that script in the cloud. ' +
+        `Automated "Open script → Create new" failed: ${menuResult.reason} ` +
+        'Create a new script manually in TradingView (Open script → Create new), then retry pine_new.'
+      );
+    }
+    return { success: true, type, action: 'new_script_created_via_menu', previous_script: binding.script_name || binding.script_id };
+  }
 
   const typeMap = { indicator: 'indicator', strategy: 'strategy', library: 'library' };
   const templates = {
@@ -575,7 +757,7 @@ export async function newScript({ type }) {
 
   const template = templates[type] || templates.indicator;
 
-  // Simply set the source to a new template — this is the most reliable approach
+  // Editor holds an unsaved/untitled buffer — safe to just set the template.
   const escaped = JSON.stringify(template);
   const set = await evaluate(`
     (function() {
