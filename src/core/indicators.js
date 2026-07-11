@@ -175,19 +175,60 @@ export async function setInputs({ entity_id, inputs: inputsRaw }) {
       if (!study) return { error: 'Study not found: ' + ${safeString(entity_id)} };
       var currentInputs = study.getInputValues();
       var overrides = ${inputsJson};
+
+      // Custom Pine scripts expose compiler-internal inputs that must never
+      // be overridden, and their user inputs have opaque ids (in_0, in_1...)
+      // whose human names only exist in the study's metaInfo. Build an
+      // id/name lookup so callers can address inputs either way.
+      var INTERNAL = { text: 1, pineId: 1, pineVersion: 1, pineFeatures: 1, __fast_calc: 1, __profile: 1 };
+      var nameById = {};
+      try {
+        var model = window.TradingViewApi._activeChartWidgetWV.value()._chartWidget.model().model();
+        var sources = model.dataSources();
+        for (var s = 0; s < sources.length; s++) {
+          var src = sources[s];
+          if (!src.id || String(src.id()) !== ${safeString(entity_id)}) continue;
+          var mi = typeof src.metaInfo === 'function' ? src.metaInfo() : src._metaInfo;
+          var miInputs = (mi && mi.inputs) || [];
+          for (var m = 0; m < miInputs.length; m++) {
+            if (miInputs[m].name) nameById[miInputs[m].id] = miInputs[m].name;
+          }
+          break;
+        }
+      } catch (e) { /* metaInfo lookup is best-effort; id matching still works */ }
+
+      var overrideKeys = Object.keys(overrides);
       var updatedKeys = {};
       for (var i = 0; i < currentInputs.length; i++) {
-        if (overrides.hasOwnProperty(currentInputs[i].id)) {
-          currentInputs[i].value = overrides[currentInputs[i].id];
-          updatedKeys[currentInputs[i].id] = overrides[currentInputs[i].id];
+        var id = currentInputs[i].id;
+        if (INTERNAL[id]) continue;
+        var nm = (nameById[id] || '').toLowerCase();
+        for (var k = 0; k < overrideKeys.length; k++) {
+          var key = overrideKeys[k];
+          if (key === id || (nm && key.toLowerCase() === nm)) {
+            currentInputs[i].value = overrides[key];
+            updatedKeys[id] = overrides[key];
+            break;
+          }
         }
+      }
+      if (Object.keys(updatedKeys).length === 0) {
+        var available = [];
+        for (var a = 0; a < currentInputs.length; a++) {
+          if (INTERNAL[currentInputs[a].id]) continue;
+          available.push({ id: currentInputs[a].id, name: nameById[currentInputs[a].id] || null, value: currentInputs[a].value });
+        }
+        return { error: 'No input matched ' + JSON.stringify(overrideKeys) + '. Address inputs by id or name.', available_inputs: available };
       }
       study.setInputValues(currentInputs);
       return { updated_inputs: updatedKeys };
     })()
   `);
 
-  if (result && result.error) throw new Error(result.error);
+  if (result && result.error) {
+    const err = new Error(result.error + (result.available_inputs ? ' Available: ' + JSON.stringify(result.available_inputs) : ''));
+    throw err;
+  }
   return { success: true, entity_id, updated_inputs: result.updated_inputs };
 }
 
