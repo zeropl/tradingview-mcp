@@ -40,6 +40,13 @@ export function registerPineTools(server) {
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 
+  server.tool('pine_deploy', 'Deploy the current Pine Script: save, add/update it on the chart, then WAIT until the chart study finishes recalculating. Returns deploy_status: ok | compile_error (with errors) | study_error | timeout. Use this instead of pine_smart_compile + sleep + re-reading labels.', {
+    timeout_ms: z.coerce.number().optional().describe('Max wait for the study to finish recalculating (default 30000, max 120000)'),
+  }, async ({ timeout_ms }) => {
+    try { return jsonResult(await core.deploy({ timeout_ms })); }
+    catch (err) { return jsonResult({ success: false, error: err.message }, true); }
+  });
+
   server.tool('pine_new', 'Create a new blank Pine Script. If the editor currently holds a SAVED script, this creates a real new script via the editor menu (never reuses the buffer in place — that would make the next save/compile overwrite the saved script); errors if the menu flow is unavailable.', {
     type: z.enum(['indicator', 'strategy', 'library']).describe('Type of script to create'),
   }, async ({ type }) => {

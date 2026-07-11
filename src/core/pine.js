@@ -434,18 +434,7 @@ export async function getErrors() {
   const editorReady = await ensurePineEditorOpen();
   if (!editorReady) throw new Error('Could not open Pine Editor.');
 
-  const errors = await evaluate(`
-    (function() {
-      var m = ${FIND_MONACO};
-      if (!m) return [];
-      var model = m.editor.getModel();
-      if (!model) return [];
-      var markers = m.env.editor.getModelMarkers({ resource: model.uri });
-      return markers.map(function(mk) {
-        return { line: mk.startLineNumber, column: mk.startColumn, message: mk.message, severity: mk.severity };
-      });
-    })()
-  `);
+  const errors = await evaluate(READ_MARKERS_JS);
 
   return {
     success: true,
@@ -523,6 +512,47 @@ export async function getConsole() {
   return { success: true, entries: entries || [], entry_count: entries?.length || 0 };
 }
 
+// Clicks the Pine editor's compile button, preferring "Save and add to chart".
+// Shared by smartCompile() and deploy(). Returns the clicked label or null.
+const COMPILE_BUTTONS_JS = `
+  (function() {
+    var btns = document.querySelectorAll('button');
+    var addBtn = null;
+    var updateBtn = null;
+    var saveBtn = null;
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].offsetParent === null) continue;
+      var text = btns[i].textContent.trim();
+      if (/save and add to chart/i.test(text) || text.indexOf('保存并添加到图表') !== -1) {
+        btns[i].click();
+        return 'Save and add to chart';
+      }
+      if (!addBtn && (/^add to chart$/i.test(text) || text.indexOf('添加到图表') !== -1)) addBtn = btns[i];
+      if (!updateBtn && (/^update on chart$/i.test(text) || text.indexOf('更新于图表') !== -1)) updateBtn = btns[i];
+      if (!saveBtn && btns[i].className.indexOf('saveButton') !== -1) saveBtn = btns[i];
+    }
+    if (addBtn) { addBtn.click(); return 'Add to chart'; }
+    if (updateBtn) { updateBtn.click(); return 'Update on chart'; }
+    if (saveBtn) { saveBtn.click(); return 'Pine Save'; }
+    return null;
+  })()
+`;
+
+// Reads Monaco compile markers ({line, column, message, severity}).
+// Monaco severity: 8 = error, 4 = warning, 2 = info, 1 = hint.
+const READ_MARKERS_JS = `
+  (function() {
+    var m = ${FIND_MONACO};
+    if (!m) return [];
+    var model = m.editor.getModel();
+    if (!model) return [];
+    var markers = m.env.editor.getModelMarkers({ resource: model.uri });
+    return markers.map(function(mk) {
+      return { line: mk.startLineNumber, column: mk.startColumn, message: mk.message, severity: mk.severity };
+    });
+  })()
+`;
+
 export async function smartCompile() {
   const editorReady = await ensurePineEditorOpen();
   if (!editorReady) throw new Error('Could not open Pine Editor.');
@@ -537,29 +567,7 @@ export async function smartCompile() {
     })()
   `);
 
-  const buttonClicked = await evaluate(`
-    (function() {
-      var btns = document.querySelectorAll('button');
-      var addBtn = null;
-      var updateBtn = null;
-      var saveBtn = null;
-      for (var i = 0; i < btns.length; i++) {
-        if (btns[i].offsetParent === null) continue;
-        var text = btns[i].textContent.trim();
-        if (/save and add to chart/i.test(text) || text.indexOf('保存并添加到图表') !== -1) {
-          btns[i].click();
-          return 'Save and add to chart';
-        }
-        if (!addBtn && (/^add to chart$/i.test(text) || text.indexOf('添加到图表') !== -1)) addBtn = btns[i];
-        if (!updateBtn && (/^update on chart$/i.test(text) || text.indexOf('更新于图表') !== -1)) updateBtn = btns[i];
-        if (!saveBtn && btns[i].className.indexOf('saveButton') !== -1) saveBtn = btns[i];
-      }
-      if (addBtn) { addBtn.click(); return 'Add to chart'; }
-      if (updateBtn) { updateBtn.click(); return 'Update on chart'; }
-      if (saveBtn) { saveBtn.click(); return 'Pine Save'; }
-      return null;
-    })()
-  `);
+  const buttonClicked = await evaluate(COMPILE_BUTTONS_JS);
 
   if (!buttonClicked) {
     await evaluate(FOCUS_EDITOR);
@@ -574,18 +582,7 @@ export async function smartCompile() {
 
   await new Promise(r => setTimeout(r, 2500));
 
-  const errors = await evaluate(`
-    (function() {
-      var m = ${FIND_MONACO};
-      if (!m) return [];
-      var model = m.editor.getModel();
-      if (!model) return [];
-      var markers = m.env.editor.getModelMarkers({ resource: model.uri });
-      return markers.map(function(mk) {
-        return { line: mk.startLineNumber, column: mk.startColumn, message: mk.message, severity: mk.severity };
-      });
-    })()
-  `);
+  const errors = await evaluate(READ_MARKERS_JS);
 
   const studiesAfter = await evaluate(`
     (function() {
@@ -606,6 +603,167 @@ export async function smartCompile() {
     has_errors: errors?.length > 0,
     errors: errors || [],
     study_added: studyAdded,
+  };
+}
+
+// Runs a TradingView-registered Monaco action by id suffix (e.g.
+// 'save.script', 'add.to.chart' — full ids look like
+// 'vs.editor.ICodeEditor:1:save.script'). More reliable than hunting for
+// header buttons: some desktop layouts hide the Pine editor header entirely,
+// and the action ids are locale-independent. Returns the action id or false.
+function triggerEditorActionJS(idSuffix) {
+  return `
+    (function() {
+      var m = ${FIND_MONACO};
+      if (!m || !m.editor || typeof m.editor.getSupportedActions !== 'function') return false;
+      var acts = m.editor.getSupportedActions();
+      for (var i = 0; i < acts.length; i++) {
+        if (acts[i].id && acts[i].id.indexOf(${JSON.stringify(idSuffix)}) !== -1) {
+          acts[i].run();
+          return acts[i].id;
+        }
+      }
+      return false;
+    })()
+  `;
+}
+
+// Reads recalculation status of every study on the chart. Studies expose
+// isLoading()/isFailed()/isCompleted(); status() carries error details.
+const READ_STUDY_STATUSES_JS = `
+  (function() {
+    try {
+      var chart = window.TradingViewApi._activeChartWidgetWV.value()._chartWidget;
+      var sources = chart.model().model().dataSources();
+      var out = [];
+      for (var i = 0; i < sources.length; i++) {
+        var s = sources[i];
+        if (!s.metaInfo || typeof s.isLoading !== 'function') continue;
+        var meta = null;
+        try { meta = s.metaInfo(); } catch (e) { continue; }
+        var name = meta.description || meta.shortDescription || '';
+        if (!name) continue;
+        var st = null;
+        try { st = s.status(); } catch (e) {}
+        out.push({
+          name: name,
+          loading: !!s.isLoading(),
+          failed: typeof s.isFailed === 'function' ? !!s.isFailed() : false,
+          completed: typeof s.isCompleted === 'function' ? !!s.isCompleted() : null,
+          error: st && (st.error || st.errorDescription) ? String(st.error || st.errorDescription) : null,
+        });
+      }
+      return out;
+    } catch (e) { return null; }
+  })()
+`;
+
+const READ_EDITOR_VALUE_JS = `
+  (function() {
+    var m = ${FIND_MONACO};
+    return m ? m.editor.getValue() : null;
+  })()
+`;
+
+/**
+ * Save → add/update on chart → wait until the study actually finished
+ * recalculating. Replaces the "compile, sleep blindly, read labels to verify"
+ * pipeline callers had to hand-roll: deploy() only returns once the chart
+ * study is recomputed (deploy_status 'ok'), the compile failed
+ * ('compile_error'), the study errored at runtime ('study_error'), or
+ * timeout_ms elapsed ('timeout').
+ */
+export async function deploy({ timeout_ms, poll_interval_ms, dialog_wait_ms, _deps } = {}) {
+  const { evaluate, getClient } = _resolve(_deps);
+  const timeoutMs = Math.min(Math.max(timeout_ms || 30000, 1000), 120000);
+  const pollMs = Math.max(poll_interval_ms || 500, 10);
+  const dialogMs = Math.max(dialog_wait_ms ?? 800, 0);
+
+  const editorReady = await ensurePineEditorOpen(_deps);
+  if (!editorReady) throw new Error('Could not open Pine Editor.');
+
+  // The declared title identifies "our" study among everything on the chart.
+  let scriptTitle = null;
+  try {
+    const src = await evaluate(READ_EDITOR_VALUE_JS);
+    const m = typeof src === 'string' ? src.match(/(?:indicator|strategy|library)\s*\(\s*(['"])((?:\\.|(?!\1).)*)\1/) : null;
+    if (m) scriptTitle = m[2];
+  } catch { /* title targeting is best-effort */ }
+
+  // 1. Save. Monaco's registered action works even in layouts without header
+  // buttons; keyboard Cmd/Ctrl+S is the fallback.
+  let saveTrigger = await evaluate(triggerEditorActionJS('save.script'));
+  if (!saveTrigger) {
+    await evaluate(FOCUS_EDITOR);
+    const c = await getClient();
+    await c.Input.dispatchKeyEvent({ type: 'keyDown', modifiers: PRIMARY_MODIFIER, key: 's', code: 'KeyS', windowsVirtualKeyCode: 83 });
+    await c.Input.dispatchKeyEvent({ type: 'keyUp', key: 's', code: 'KeyS' });
+    saveTrigger = 'keyboard_shortcut';
+  }
+  await new Promise(r => setTimeout(r, dialogMs));
+  // First-time saves pop a "Save script" name dialog — confirm it.
+  const saveDialog = await evaluate(CLICK_DIALOG_SAVE);
+
+  // 2. Add / update on chart: visible button → Monaco action → keyboard.
+  let compileTrigger = await evaluate(COMPILE_BUTTONS_JS);
+  if (!compileTrigger) {
+    const actionId = await evaluate(triggerEditorActionJS('add.to.chart'));
+    if (actionId) compileTrigger = 'monaco_action:' + actionId;
+  }
+  if (!compileTrigger) {
+    await evaluate(FOCUS_EDITOR);
+    const c = await getClient();
+    await c.Input.dispatchKeyEvent({ type: 'keyDown', modifiers: PRIMARY_MODIFIER, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await c.Input.dispatchKeyEvent({ type: 'keyUp', key: 'Enter', code: 'Enter' });
+    compileTrigger = 'keyboard_shortcut';
+  }
+  await new Promise(r => setTimeout(r, dialogMs));
+  // Add-to-chart on an unsaved script pops a "save first" dialog — confirm it.
+  const addDialog = await evaluate(CLICK_DIALOG_SAVE);
+
+  // 3. Poll until our study settles. Completion = two consecutive clean polls
+  // after we either saw it loading or gave the recalc a 2s head start (fast
+  // recalcs can finish between polls without ever being observed as loading).
+  const started = Date.now();
+  let outcome = 'timeout';
+  let hardErrors = [];
+  let studies = [];
+  let sawLoading = false;
+  let settledPolls = 0;
+  while (Date.now() - started < timeoutMs) {
+    const markers = (await evaluate(READ_MARKERS_JS)) || [];
+    hardErrors = markers.filter(e => e.severity >= 8);
+    if (hardErrors.length > 0) { outcome = 'compile_error'; break; }
+
+    studies = (await evaluate(READ_STUDY_STATUSES_JS)) || [];
+    const targeted = scriptTitle ? studies.filter(s => s.name === scriptTitle) : [];
+    const scope = targeted.length > 0 ? targeted : studies;
+    if (targeted.some(s => s.failed)) { outcome = 'study_error'; break; }
+    if (scope.some(s => s.loading)) {
+      sawLoading = true;
+      settledPolls = 0;
+    } else {
+      settledPolls++;
+      if (settledPolls >= 2 && (sawLoading || Date.now() - started >= 2000)) { outcome = 'ok'; break; }
+    }
+    await new Promise(r => setTimeout(r, pollMs));
+  }
+
+  const targetStudies = scriptTitle ? studies.filter(s => s.name === scriptTitle) : [];
+  const targetFound = scriptTitle ? targetStudies.length > 0 : null;
+  return {
+    success: outcome === 'ok',
+    deploy_status: outcome,
+    save_trigger: saveTrigger,
+    compile_trigger: compileTrigger,
+    save_dialog_confirmed: saveDialog === true || addDialog === true,
+    target_study: scriptTitle,
+    target_study_found: targetFound,
+    elapsed_ms: Date.now() - started,
+    ...(outcome === 'compile_error' && { errors: hardErrors }),
+    ...(outcome === 'study_error' && { failed_studies: targetStudies.filter(s => s.failed) }),
+    ...(outcome === 'timeout' && { studies, note: `Study did not settle within ${timeoutMs}ms — check the chart manually (data_get_pine_labels / capture_screenshot).` }),
+    ...(outcome === 'ok' && targetFound === false && { note: 'Deployed and chart settled, but no study matching the script title was found — verify the chart manually.' }),
   };
 }
 
