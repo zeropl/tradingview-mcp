@@ -5,9 +5,10 @@ import * as core from '../core/data.js';
 export function registerDataTools(server) {
   server.tool('data_get_ohlcv', 'Get OHLCV bar data from the chart. Use summary=true for compact stats instead of all bars (saves context). Result includes chart_symbol/chart_bar_count/chart_first_bar_date — check them to catch an unexpected chart/symbol switch.', {
     count: z.coerce.number().optional().describe('Number of bars to retrieve (max 500, default 100)'),
+    offset: z.coerce.number().optional().describe('Bars to skip back from the latest bar — page through history beyond the 500-bar cap (offset 0 = latest window, 500 = the window before that). Result reports bars_before_window for the next page.'),
     summary: z.coerce.boolean().optional().describe('Return summary stats (high, low, open, close, avg volume, range) instead of all bars — much smaller output'),
-  }, async ({ count, summary }) => {
-    try { return jsonResult(await core.getOhlcv({ count, summary })); }
+  }, async ({ count, offset, summary }) => {
+    try { return jsonResult(await core.getOhlcv({ count, offset, summary })); }
     catch (err) { return jsonResult({ success: false, error: err.message }, true); }
   });
 

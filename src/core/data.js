@@ -176,9 +176,13 @@ function buildGraphicsJS(collectionName, mapKey, filter) {
   `;
 }
 
-export async function getOhlcv({ count, summary, _deps } = {}) {
+export async function getOhlcv({ count, offset, summary, _deps } = {}) {
   const { evaluate } = _resolve(_deps);
   const limit = Math.min(count || 100, MAX_OHLCV_BARS);
+  // Bars to skip back from the most recent bar. Lets callers page through
+  // history beyond the per-call cap: offset 0 = latest window, offset 500 =
+  // the 500 bars before that, and so on.
+  const skip = Math.max(0, Math.floor(offset || 0));
   let data;
   try {
     data = await evaluate(`
@@ -186,13 +190,14 @@ export async function getOhlcv({ count, summary, _deps } = {}) {
         var bars = ${BARS_PATH};
         if (!bars || typeof bars.lastIndex !== 'function') return null;
         var result = [];
-        var end = bars.lastIndex();
+        var end = bars.lastIndex() - ${skip};
         var start = Math.max(bars.firstIndex(), end - ${limit} + 1);
         for (var i = start; i <= end; i++) {
           var v = bars.valueAt(i);
           if (v) result.push({time: v[0], open: v[1], high: v[2], low: v[3], close: v[4], volume: v[5] || 0});
         }
-        return {bars: result, total_bars: bars.size(), source: 'direct_bars'};
+        var remaining = Math.max(0, start - bars.firstIndex());
+        return {bars: result, total_bars: bars.size(), bars_before_window: remaining, source: 'direct_bars'};
       })()
     `);
   } catch { data = null; }
@@ -223,7 +228,7 @@ export async function getOhlcv({ count, summary, _deps } = {}) {
     };
   }
 
-  return { success: true, ...context, bar_count: data.bars.length, total_available: data.total_bars, source: data.source, bars: data.bars };
+  return { success: true, ...context, bar_count: data.bars.length, offset: skip, bars_before_window: data.bars_before_window ?? null, total_available: data.total_bars, source: data.source, bars: data.bars };
 }
 
 export async function getIndicator({ entity_id }) {
