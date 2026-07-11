@@ -2,6 +2,7 @@
  * Core health/discovery/launch logic.
  */
 import { getClient, getTargetInfo, evaluate, CDP_HOST, CDP_PORT } from '../connection.js';
+import { regexSource } from './locale.js';
 import { existsSync, cpSync, rmSync, readdirSync } from 'fs';
 import { execSync, spawn } from 'child_process';
 import { dirname, basename, join } from 'path';
@@ -153,7 +154,9 @@ export async function uiState() {
         var dn = b.getAttribute('data-name') || '';
         var label = text || aria || dn;
         if (!label || label.length > 60) continue;
-        var key = label.replace(/[^a-zA-Z0-9 ]/g, '').substring(0, 40);
+        // Keep CJK in the dedup key — stripping it collapsed every
+        // Chinese-labeled button into one entry on zh-Hans installs.
+        var key = label.replace(/[^a-zA-Z0-9 一-鿿]/g, '').substring(0, 40) || label.substring(0, 40);
         if (seen[key]) continue;
         seen[key] = true;
         var rect = b.getBoundingClientRect();
@@ -168,10 +171,14 @@ export async function uiState() {
       }
       ui.key_buttons = {};
       var keyLabels = {
-        'add_to_chart': /add to chart/i, 'save_and_add': /save and add/i,
-        'update_on_chart': /update on chart/i, 'save': /^Save(Save)?$/,
-        'saved': /^Saved/, 'publish_script': /publish script/i,
-        'compile_errors': /error/i, 'unsaved_version': /unsaved version/i,
+        'add_to_chart': new RegExp(${JSON.stringify(regexSource('add_to_chart'))}, 'i'),
+        'save_and_add': new RegExp(${JSON.stringify(regexSource('save_and_add'))}, 'i'),
+        'update_on_chart': new RegExp(${JSON.stringify(regexSource('update_on_chart'))}, 'i'),
+        'save': new RegExp('^(' + ${JSON.stringify(regexSource('save'))} + ')(' + ${JSON.stringify(regexSource('save'))} + ')?$'),
+        'saved': new RegExp('^(' + ${JSON.stringify(regexSource('saved'))} + ')'),
+        'publish_script': new RegExp(${JSON.stringify(regexSource('publish_script'))}, 'i'),
+        'compile_errors': new RegExp(${JSON.stringify(regexSource('compile_errors'))}, 'i'),
+        'unsaved_version': new RegExp(${JSON.stringify(regexSource('unsaved_version'))}, 'i'),
       };
       for (var i = 0; i < btns.length; i++) {
         var b = btns[i];

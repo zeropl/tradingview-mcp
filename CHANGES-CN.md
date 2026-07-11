@@ -45,13 +45,21 @@
 
 ---
 
+## 五、中文界面文本集中化（`cn-release` 直接提交）
+
+1. **新增 `src/core/locale.js`：集中的 UI 文本表。** TradingView 桌面版按账户语言渲染界面，此前散落在各工具里的英文文本匹配（按钮、对话框占位符、标签页标题）在中文界面下会静默失效。文本表为每个 key 提供英文+中文变体，匹配是叠加式的——英文行为不变，中文变体扩展匹配。核心字符串（保存/保存并添加到图表/打开脚本）已在 zh-Hans 桌面版 3.3.0 活体上验证。
+2. **`tab.js` 接入**：新标签页标题识别（`New tab`/`新标签页`）、创建布局对话框的输入框占位符（`My layout`/`我的布局`）和创建按钮（`Create`/`创建`）。
+3. **`health.js` 接入**：`tv_ui_state` 的关键按钮识别（添加到图表/保存/发布脚本等 8 个）改为双语正则；同时修复按钮去重 key 剥离全部中文字符的 bug——中文界面下所有按钮会坍缩成一条记录，修复后 zh-Hans 活体验证 top_bar 30 个、bottom_bar 48 个按钮全量列出。
+4. `pine.js` 保留原有的内联双语匹配（先于文本表存在，其页面注入模板改动风险高）；新代码应使用 `locale.js`。
+5. 域名层面无需改动：连接与图表识别按 `tradingview.com` 后缀匹配，天然兼容 `cn.tradingview.com`（已活体验证）。
+
 ## 工具数量
 
 上游基础上净增 2 个工具：`pine_deploy`、`alert_create_study`。
 
 ## 验证
 
-- `npm run test:unit`：178 项全部通过（含本 fork 新增的 `pine_new` / `pine_set_source` / `pine_deploy` / `data_context` 单元测试）。
+- `npm run test:unit`：190 项全部通过（含本 fork 新增的 `pine_new` / `pine_set_source` / `pine_deploy` / `data_context` / `locale` 单元测试）。
 - `npm run lint`：0 error（4 项为上游既有告警，未触碰）。
 - ⚠️ 切勿运行 `npm test` 或 `npm run test:e2e`：其中的 e2e 测试会直接操作正在运行的 TradingView（切换商品、进入回放、增删指标），会破坏你当前的图表状态。开发时只跑 `npm run test:unit`。
 

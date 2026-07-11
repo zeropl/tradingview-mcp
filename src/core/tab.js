@@ -11,6 +11,12 @@
  */
 import CDP from 'chrome-remote-interface';
 import { getClient, reconnectTo, CDP_HOST, CDP_PORT } from '../connection.js';
+import { textEquals, variants, regexSource } from './locale.js';
+
+/** New-tab landing pages carry a locale-dependent target title. */
+function isNewTabTitle(title) {
+  return textEquals('new_tab', title);
+}
 
 /**
  * List all open chart tabs (CDP page targets).
@@ -22,7 +28,7 @@ export async function list() {
   // Chart tabs plus new-tab landing pages (layout picker), so every tab in the
   // top bar is listable and switchable.
   const tabs = targets
-    .filter(t => t.type === 'page' && (/tradingview\.com\/chart/i.test(t.url) || t.title === 'New tab'))
+    .filter(t => t.type === 'page' && (/tradingview\.com\/chart/i.test(t.url) || isNewTabTitle(t.title)))
     .map((t, i) => ({
       index: i,
       id: t.id,
@@ -87,7 +93,7 @@ async function isTargetVisible(targetId) {
 async function findLandingTarget() {
   const resp = await fetch(`http://${CDP_HOST}:${CDP_PORT}/json/list`);
   const targets = await resp.json();
-  return targets.find(t => t.type === 'page' && t.title === 'New tab') || null;
+  return targets.find(t => t.type === 'page' && isNewTabTitle(t.title)) || null;
 }
 
 /** Run fn with an eval helper attached to a specific target. */
@@ -166,7 +172,12 @@ export async function newTab({ layout, name } = {}) {
       const filled = await evalIn(`
         (function() {
           // The dialog's name field (not the landing page's Search box).
-          var inp = document.querySelector('input[placeholder="My layout"]');
+          // The placeholder is locale-dependent, so try every known variant.
+          var placeholders = ${JSON.stringify(variants('my_layout'))};
+          var inp = null;
+          for (var p = 0; p < placeholders.length && !inp; p++) {
+            inp = document.querySelector('input[placeholder="' + placeholders[p] + '"]');
+          }
           if (!inp) {
             var dlg = document.querySelector('[class*="dialog"], [role="dialog"]');
             if (dlg) inp = dlg.querySelector('input');
@@ -184,9 +195,10 @@ export async function newTab({ layout, name } = {}) {
         (function() {
           var scope = document.querySelector('[class*="dialog"], [role="dialog"]') || document;
           var btns = scope.querySelectorAll('button');
+          var createRe = new RegExp('^(' + ${JSON.stringify(regexSource('create'))} + ')$', 'i');
           for (var i = 0; i < btns.length; i++) {
-            var t = (btns[i].textContent || '').trim().toLowerCase();
-            if (t === 'create' && !btns[i].disabled) { btns[i].click(); return true; }
+            var t = (btns[i].textContent || '').trim();
+            if (createRe.test(t) && !btns[i].disabled) { btns[i].click(); return true; }
           }
           return false;
         })()
