@@ -1,8 +1,19 @@
 > 🌏 [English](README.en.md) ｜ **中文**
 
-# TradingView MCP Bridge
+# TradingView MCP Bridge（中文优化版）
 
 面向 TradingView Desktop 图表的私人 AI 助手。通过 Chrome DevTools Protocol 将 Claude Code 连接到本地运行的 TradingView 应用，实现 AI 辅助的图表分析、Pine Script 开发和工作流自动化。
+
+## 关于本版本（tradingview-mcp-cn）
+
+本仓库 fork 自 [tradesdontlie/tradingview-mcp](https://github.com/tradesdontlie/tradingview-mcp)，面向**中文界面 + 国内网络环境（cn.tradingview.com）+ macOS** 的用户做了适配与增强：
+
+- **中文界面适配**：集中的双语 UI 文本表（`src/core/locale.js`），按钮/对话框/标签页匹配对 zh-Hans 界面生效；修复中文界面下按钮枚举坍缩等问题
+- **更安全的 Pine 编辑器自动化**：`pine_new` 防覆盖已保存脚本、`pine_set_source` 自动备份被覆盖的源码、新增 `pine_deploy`（保存+上图+等待重算一步完成）
+- **能力增强**：`alert_create_study`（给自定义指标的告警条件建警报）、`data_get_ohlcv` 翻页、`indicator_set_inputs` 支持自定义脚本、数据工具回报图表上下文（防样本失真）
+- 与上游的差异全文见 [CHANGES-CN.md](CHANGES-CN.md)；通用性修复会以 PR 形式回馈上游，国内特化保留在本 fork
+
+适合谁：TradingView 桌面版界面是中文、或使用 cn.tradingview.com 域名的用户。英文界面用户用上游或本版均可（本版的匹配是英文+中文叠加，不影响英文界面）。
 
 > [!WARNING]
 > **本工具与 TradingView Inc. 没有任何关联、背书或合作关系。** 它通过 Chrome DevTools Protocol 与你本地运行的 TradingView Desktop 应用交互。使用前请阅读[免责声明](#免责声明)。

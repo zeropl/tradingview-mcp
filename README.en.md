@@ -1,8 +1,10 @@
 > 🌏 **English** ｜ [中文](README.md)
 
-# TradingView MCP Bridge
+# TradingView MCP Bridge (Chinese-optimized fork)
 
 Personal AI assistant for your TradingView Desktop charts. Connects Claude Code to your locally running TradingView app via Chrome DevTools Protocol for AI-assisted chart analysis, Pine Script development, and workflow automation.
+
+> **About this fork (tradingview-mcp-cn):** forked from [tradesdontlie/tradingview-mcp](https://github.com/tradesdontlie/tradingview-mcp) with adaptations for zh-Hans UI, cn.tradingview.com, and macOS, plus safer Pine editor automation (`pine_deploy`, overwrite guards, auto-backup) and extra tools (`alert_create_study`, OHLCV paging). Locale matching is additive (English + Chinese), so English-UI users are unaffected. Full diff vs upstream: [CHANGES-CN.md](CHANGES-CN.md). Generic fixes are contributed back upstream as PRs.
 
 > [!WARNING]
 > **This tool is not affiliated with, endorsed by, or associated with TradingView Inc.** It interacts with your locally running TradingView Desktop application via Chrome DevTools Protocol. Review the [Disclaimer](#disclaimer) before use.
