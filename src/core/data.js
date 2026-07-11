@@ -14,6 +14,48 @@ const roundPrice = (v) => (v == null ? null : Math.round(v * 1e8) / 1e8);
 const CHART_API = KNOWN_PATHS.chartApi;
 const BARS_PATH = KNOWN_PATHS.mainSeriesBars;
 
+// Dependency injection for unit tests (same pattern as chart.js/replay.js).
+// Functions that take `_deps` shadow the module-level imports with these.
+function _resolve(deps) {
+  return {
+    evaluate: deps?.evaluate || evaluate,
+  };
+}
+
+// Reads which chart the data actually came from. Included in data-tool results
+// so callers can detect that the chart symbol was switched (or history depth
+// changed) underneath them: a backtest once silently shrank from 6668 to 4126
+// daily bars because the chart had been flipped from QQQ back to TQQQ between
+// calls, and nothing in the tool output exposed that.
+const READ_CHART_CONTEXT_JS = `
+  (function() {
+    var out = { symbol: null, bar_count: null, first_bar_time: null };
+    try { out.symbol = ${CHART_API}.symbol(); } catch (e) {}
+    try {
+      var bars = ${BARS_PATH};
+      if (bars && typeof bars.size === 'function') {
+        out.bar_count = bars.size();
+        var f = bars.valueAt(bars.firstIndex());
+        if (f) out.first_bar_time = f[0];
+      }
+    } catch (e) {}
+    return out;
+  })()
+`;
+
+async function getChartContext(evaluate) {
+  let ctx = null;
+  try { ctx = await evaluate(READ_CHART_CONTEXT_JS); } catch { /* context is best-effort */ }
+  if (!ctx) return {};
+  return {
+    chart_symbol: ctx.symbol || null,
+    chart_bar_count: ctx.bar_count ?? null,
+    chart_first_bar_date: ctx.first_bar_time
+      ? new Date(ctx.first_bar_time * 1000).toISOString().slice(0, 10)
+      : null,
+  };
+}
+
 // Serializes getQuote() calls that mutate chart symbol so concurrent callers
 // can't race over the shared chart state. JS is single-threaded but our
 // awaits interleave; without this every parallel quote_get(symbol) would
@@ -134,7 +176,8 @@ function buildGraphicsJS(collectionName, mapKey, filter) {
   `;
 }
 
-export async function getOhlcv({ count, summary } = {}) {
+export async function getOhlcv({ count, summary, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
   const limit = Math.min(count || 100, MAX_OHLCV_BARS);
   let data;
   try {
@@ -158,6 +201,8 @@ export async function getOhlcv({ count, summary } = {}) {
     throw new Error('Could not extract OHLCV data. The chart may still be loading.');
   }
 
+  const context = await getChartContext(evaluate);
+
   if (summary) {
     const bars = data.bars;
     const highs = bars.map(b => b.high);
@@ -166,7 +211,7 @@ export async function getOhlcv({ count, summary } = {}) {
     const first = bars[0];
     const last = bars[bars.length - 1];
     return {
-      success: true, bar_count: bars.length,
+      success: true, ...context, bar_count: bars.length,
       period: { from: first.time, to: last.time },
       open: first.open, close: last.close,
       high: Math.max(...highs), low: Math.min(...lows),
@@ -178,7 +223,7 @@ export async function getOhlcv({ count, summary } = {}) {
     };
   }
 
-  return { success: true, bar_count: data.bars.length, total_available: data.total_bars, source: data.source, bars: data.bars };
+  return { success: true, ...context, bar_count: data.bars.length, total_available: data.total_bars, source: data.source, bars: data.bars };
 }
 
 export async function getIndicator({ entity_id }) {
@@ -535,10 +580,12 @@ export async function getStudyValues() {
   return { success: true, study_count: data?.length || 0, studies: data || [] };
 }
 
-export async function getPineLines({ study_filter, verbose } = {}) {
+export async function getPineLines({ study_filter, verbose, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
   const filter = study_filter || '';
+  const context = await getChartContext(evaluate);
   const raw = await evaluate(buildGraphicsJS('dwglines', 'lines', filter));
-  if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
+  if (!raw || raw.length === 0) return { success: true, ...context, study_count: 0, studies: [] };
 
   const studies = raw.map(s => {
     const hLevels = [];
@@ -556,13 +603,15 @@ export async function getPineLines({ study_filter, verbose } = {}) {
     if (verbose) result.all_lines = allLines;
     return result;
   });
-  return { success: true, study_count: studies.length, studies };
+  return { success: true, ...context, study_count: studies.length, studies };
 }
 
-export async function getPineLabels({ study_filter, max_labels, verbose } = {}) {
+export async function getPineLabels({ study_filter, max_labels, verbose, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
   const filter = study_filter || '';
+  const context = await getChartContext(evaluate);
   const raw = await evaluate(buildGraphicsJS('dwglabels', 'labels', filter));
-  if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
+  if (!raw || raw.length === 0) return { success: true, ...context, study_count: 0, studies: [] };
 
   const limit = max_labels || 50;
   const studies = raw.map(s => {
@@ -576,13 +625,15 @@ export async function getPineLabels({ study_filter, max_labels, verbose } = {}) 
     if (labels.length > limit) labels = labels.slice(-limit);
     return { name: s.name, total_labels: s.count, showing: labels.length, labels };
   });
-  return { success: true, study_count: studies.length, studies };
+  return { success: true, ...context, study_count: studies.length, studies };
 }
 
-export async function getPineTables({ study_filter } = {}) {
+export async function getPineTables({ study_filter, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
   const filter = study_filter || '';
+  const context = await getChartContext(evaluate);
   const raw = await evaluate(buildGraphicsJS('dwgtablecells', 'tableCells', filter));
-  if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
+  if (!raw || raw.length === 0) return { success: true, ...context, study_count: 0, studies: [] };
 
   const studies = raw.map(s => {
     const tables = {};
@@ -604,13 +655,15 @@ export async function getPineTables({ study_filter } = {}) {
     });
     return { name: s.name, tables: tableList };
   });
-  return { success: true, study_count: studies.length, studies };
+  return { success: true, ...context, study_count: studies.length, studies };
 }
 
-export async function getPineBoxes({ study_filter, verbose } = {}) {
+export async function getPineBoxes({ study_filter, verbose, _deps } = {}) {
+  const { evaluate } = _resolve(_deps);
   const filter = study_filter || '';
+  const context = await getChartContext(evaluate);
   const raw = await evaluate(buildGraphicsJS('dwgboxes', 'boxes', filter));
-  if (!raw || raw.length === 0) return { success: true, study_count: 0, studies: [] };
+  if (!raw || raw.length === 0) return { success: true, ...context, study_count: 0, studies: [] };
 
   const studies = raw.map(s => {
     const zones = [];
@@ -628,5 +681,5 @@ export async function getPineBoxes({ study_filter, verbose } = {}) {
     if (verbose) result.all_boxes = allBoxes;
     return result;
   });
-  return { success: true, study_count: studies.length, studies };
+  return { success: true, ...context, study_count: studies.length, studies };
 }
